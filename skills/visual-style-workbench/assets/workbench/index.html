@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>视觉风格工作台 · 创作与交付</title>
+<style>
+:root{--bg:#0e0f13;--panel:#171920;--line:#2a2d38;--txt:#e8e8ee;--dim:#8b8fa3;--acc:#f5b942;--acc2:#5ec8f2}
+*{box-sizing:border-box}body{margin:0;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--txt)}
+header{position:sticky;top:0;z-index:5;background:rgba(14,15,19,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:14px 22px}
+h1{margin:0 0 10px;font-size:20px;letter-spacing:1px}h1 small{color:var(--dim);font-weight:normal;font-size:13px;margin-left:10px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input[type=search]{flex:1;min-width:220px;background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:9px 12px;border-radius:8px;font-size:14px}
+button{background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:8px 12px;border-radius:8px;cursor:pointer;font-size:13px}
+button:hover{border-color:var(--acc)}button.on{background:var(--acc);color:#111;border-color:var(--acc)}
+.layout{display:flex}nav{width:210px;flex-shrink:0;position:sticky;top:104px;height:calc(100vh - 104px);overflow:auto;border-right:1px solid var(--line);padding:10px}
+nav a{display:flex;justify-content:space-between;padding:7px 10px;border-radius:6px;color:var(--dim);cursor:pointer;font-size:13px}
+nav a:hover,nav a.on{background:var(--panel);color:var(--txt)}nav a span{opacity:.6}
+main{flex:1;padding:18px 22px 220px}
+.cat{margin-bottom:28px}.cat h2{font-size:16px;margin:0 0 4px;color:var(--acc)}.cat p{margin:0 0 12px;color:var(--dim);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 12px;position:relative}
+.card:hover{border-color:#444a5c}.card.sel{border-color:var(--acc2);box-shadow:0 0 0 1px var(--acc2)}
+.card b{font-size:14px}.card .en{color:var(--acc2);font-size:12px;margin:3px 0 6px;font-family:Consolas,monospace}
+.card .kw{color:var(--dim);font-size:12px;line-height:1.5;font-family:Consolas,monospace}
+.ops{display:flex;gap:6px;margin-top:8px}.ops button{padding:4px 8px;font-size:12px}
+.star{position:absolute;top:8px;right:10px;cursor:pointer;color:#555;font-size:16px}.star.on{color:var(--acc)}
+#builder{position:fixed;left:0;right:0;bottom:0;background:#12141a;border-top:1px solid var(--acc);padding:12px 22px;z-index:6}
+#builder textarea{width:100%;height:70px;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;font-family:Consolas,monospace;font-size:13px}
+#builder .row{display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap}#builder .row input{flex:1;min-width:200px;background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:7px 10px;border-radius:6px}
+#toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--acc);color:#111;padding:8px 16px;border-radius:8px;display:none;z-index:9}
+.tip{color:var(--dim);font-size:12px}
+.thumb{width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px;margin-bottom:8px;cursor:zoom-in;background:#222}
+.nothumb{width:100%;aspect-ratio:1;border-radius:7px;margin-bottom:8px;background:#1d2029;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:12px}
+.links{margin-top:7px;font-size:11px;color:var(--dim)}.links a{color:var(--acc2);text-decoration:none}.links a:hover{text-decoration:underline}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:20;cursor:zoom-out}
+#lb>div{max-width:560px;text-align:left}#lb img{width:100%;border-radius:10px}#lb p{font-size:13px;line-height:1.7}#lb code{color:#ddd;font-size:12px}
+@media(max-width:800px){nav{display:none}}
+.comparison {margin:0 0 8px}
+.comparison .thumb {height:auto;aspect-ratio:3/2;object-fit:contain;background:#111}
+.comparison-labels {display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;font-size:12px;line-height:1.45;color:inherit;margin:4px 0}
+.motion-thumb {aspect-ratio:400/252;object-fit:contain}
+#project{width:min(880px,96vw);max-height:90vh;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:clamp(14px,3vw,25px)}
+#project::backdrop{background:#000a}#project h2,#project h3{margin:0 0 8px}#project h3{font-size:15px;color:var(--acc)}#project .project-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+#project .project-head{justify-content:space-between}#project label{display:block;margin:9px 0 4px;font-size:13px}
+#project input,#project select,#project textarea{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px;color:var(--txt);font:inherit}
+#project input:not([type=file]),#project textarea{width:100%}#project textarea{min-height:82px}#project #projectOutput{min-height:168px}
+#projectReferences{display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:8px;margin:8px 0}
+#projectReferences figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+#projectReferences img{width:100%;aspect-ratio:16/10;object-fit:contain;background:#101116;display:block}
+#projectReferences figcaption{font-size:12px;padding:5px 7px}
+#project .fusion-box{border-block:1px solid var(--line);margin:14px 0;padding:12px 0}
+.fusion-samples,.fusion-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
+#project .fusion-card{text-align:left;display:block;padding:0;overflow:hidden;background:var(--panel)}
+.fusion-card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}.fusion-card span{display:block;padding:6px 8px}
+#project .fusion-result{min-width:0;background:var(--panel);padding:8px;border-radius:8px}
+.fusion-result img,#fusionPreview img{display:block;width:100%;max-height:420px;object-fit:contain}
+.fusion-result pre,#fusionPreview pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:12px}
+.fusion-result a{color:var(--acc2)}#fusionStatus{min-height:1.4em}
+</style>
+<link rel="stylesheet" href="guide.css">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header>
+<h1>AI 视觉风格提示词总库 <small id="stat"></small></h1>
+<div class="bar">
+<input type="search" id="q" placeholder="搜索中文 / 英文 / 关键词，如：赛博、水墨、Wes Anderson、胶片、等距…">
+<button id="favBtn">★ 只看收藏</button>
+<button id="exportBtn">导出收藏 JSON</button>
+<button id="mdBtn">导出全库 Markdown</button>
+<button id="randBtn">🎲 随机组合</button>
+<button id="projectOpen">项目风格方案</button>
+</div>
+</header>
+<div class="layout"><nav id="nav"></nav><main id="main"></main></div>
+<div id="builder">
+<div class="row"><b style="color:var(--acc)">组合器</b><input id="subject" placeholder="主体（如：一只柯基坐在雨夜的霓虹街头）"><span class="tip">点卡片「+组合」叠加风格</span>
+<select id="model" style="background:var(--panel);color:var(--txt);border:1px solid var(--line);padding:7px;border-radius:6px">
+<option value="mj">Midjourney</option><option value="sd">SD / Flux（权重）</option><option value="plain">通用 / 即梦 / GPT</option></select>
+<button id="copyAll">复制提示词</button><button id="clearB">清空</button></div>
+<textarea id="out" readonly></textarea>
+</div>
+<dialog id="project" aria-labelledby="projectTitle">
+<div class="project-row project-head"><h2 id="projectTitle">项目风格方案</h2><button id="projectClose" type="button">关闭</button></div>
+<p class="tip">在总库的卡片上点「+ 组合」，把选中的参考图带入方案。风格规则可复用，每行场景各生成一条提示词。</p>
+<div id="projectReferences"></div>
+<details class="fusion-box" open><summary>先看效果 · 同主题融合样片</summary><div id="fusionSamples" class="fusion-samples"></div><div id="fusionPreview" hidden></div></details>
+<label for="projectName">项目名称</label><input id="projectName" maxlength="100" placeholder="如：创业复盘系列">
+<label for="projectRules">系列固定要求</label><textarea id="projectRules" maxlength="2000" placeholder="如：自然窗光、低饱和暖灰、右侧留标题空间"></textarea>
+<label for="projectScenes">场景或主题，每行一条</label><textarea id="projectScenes" maxlength="6000" placeholder="第一期：店主关门后盘点现金流&#10;第二期：创业者在办公室复盘账本"></textarea>
+<div class="project-row"><label for="projectMode">输出方式</label><select id="projectMode"><option value="plain">通用中文指令</option><option value="mj">Midjourney</option><option value="sd">支持独立负面词的工作流</option><option value="video">视频提示词</option></select></div>
+<section class="fusion-box">
+<h3>生成并查看融合图</h3>
+<div class="project-row"><label for="fusionScene">出图场景</label><select id="fusionScene"></select><label for="fusionSize">画幅</label><select id="fusionSize"><option value="1536x1024">横版 3:2</option><option value="1024x1024">方形 1:1</option><option value="1024x1536">竖版 2:3</option></select></div>
+<label for="fusionPrompt">本次出图提示词</label><textarea id="fusionPrompt" maxlength="10000"></textarea>
+<div class="project-row"><button id="fusionGenerate">生成融合图</button><button id="fusionImport">导入外部成图</button><input id="fusionFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button id="fusionExport">导出本地成图记录</button></div>
+<p id="fusionStatus" class="tip" role="status"></p><div id="fusionResults" class="fusion-results"></div>
+</section>
+<label for="projectOutput">系列提示词</label><textarea id="projectOutput" readonly></textarea>
+<div class="project-row"><button id="projectCopy">复制系列提示词</button><button id="projectExport">导出可恢复方案</button><button id="projectImport">导入方案</button><input id="projectFile" type="file" accept=".json,application/json" hidden><span class="tip" id="projectStatus" role="status"></span></div>
+</dialog>
+<div id="toast"></div>
+<div id="lb" onclick="this.style.display='none'"><div><img><p></p></div></div>
+<script>
+// 数据格式：中文名|英文风格词|补充关键词
+const DATA = [
+{c:"绘画流派 · 西方艺术史",d:"从文艺复兴到当代的主要艺术运动",i:`
+文艺复兴|Renaissance painting|sfumato, balanced composition, classical proportions, oil on panel
+巴洛克|Baroque painting|dramatic chiaroscuro, rich colors, dynamic movement, Caravaggio lighting
+洛可可|Rococo|pastel palette, ornate gilded details, playful elegance, Fragonard
+新古典主义|Neoclassicism|marble-like clarity, heroic figures, Jacques-Louis David
+浪漫主义|Romanticism painting|sublime nature, stormy skies, emotional drama, Caspar David Friedrich
+拉斐尔前派|Pre-Raphaelite|lush detail, medieval themes, jewel tones, flowing hair
+现实主义|Realism painting|everyday life, earthy tones, Gustave Courbet
+印象派|Impressionism|loose visible brushstrokes, dappled light, en plein air, Claude Monet
+点彩派|Pointillism|tiny dots of pure color, Georges Seurat, optical mixing
+后印象派|Post-Impressionism|bold swirling brushwork, expressive color, Van Gogh
+象征主义|Symbolism art|dreamlike mythic imagery, Gustave Moreau, Odilon Redon
+新艺术运动|Art Nouveau|organic flowing lines, floral ornament, Alphonse Mucha, decorative border
+维也纳分离派|Vienna Secession|gold leaf, mosaic patterns, Gustav Klimt
+野兽派|Fauvism|wild non-naturalistic colors, flat bold shapes, Henri Matisse
+表现主义|Expressionism|distorted forms, angst, intense color, Edvard Munch
+德国表现主义|German Expressionism|jagged woodcut shapes, harsh angles, Kirchner
+立体主义|Cubism|fragmented geometric planes, multiple viewpoints, Picasso, Braque
+未来主义|Futurism art|speed lines, dynamism, mechanical motion, Umberto Boccioni
+构成主义|Constructivism|red black geometric, propaganda typography, Rodchenko
+至上主义|Suprematism|floating geometric shapes, white ground, Malevich
+风格派|De Stijl|primary colors grid, black lines, Piet Mondrian
+包豪斯|Bauhaus|functional geometry, primary colors, clean sans-serif, modernist
+达达|Dada|absurd collage, anti-art, photomontage, Hannah Höch
+超现实主义|Surrealism|dreamlike impossible scenes, melting forms, Salvador Dalí, René Magritte
+形而上画派|Metaphysical painting|empty piazzas, long shadows, Giorgio de Chirico
+装饰艺术|Art Deco|geometric glamour, gold and black, symmetrical, 1920s luxury
+抽象表现主义|Abstract Expressionism|gestural paint drips, Jackson Pollock, action painting
+色域绘画|Color Field painting|large flat color areas, Mark Rothko, meditative
+波普艺术|Pop Art|bold flat colors, Ben-Day dots, Andy Warhol, Roy Lichtenstein
+欧普艺术|Op Art|optical illusion patterns, black and white, Bridget Riley
+极简主义|Minimalism art|geometric simplicity, negative space, monochrome
+照相写实主义|Photorealism painting|hyper-detailed, Chuck Close, glossy realism
+新表现主义|Neo-Expressionism|raw crude figures, Basquiat, graffiti energy
+低俗超现实/波普超现实|Pop Surrealism / Lowbrow|big-eyed characters, candy colors, Mark Ryden
+魔幻现实主义|Magic Realism painting|realistic yet uncanny, quiet strangeness
+哥特艺术|Gothic art|stained glass, pointed arches, medieval manuscripts
+拜占庭|Byzantine icon|gold background, flat sacred figures, mosaic
+朴素艺术|Naïve art|childlike perspective, flat bright colors, Henri Rousseau jungle
+`},
+{c:"东方 · 国风 · 亚洲传统",d:"中国、日本、韩国等东方美学",i:`
+中国水墨|Chinese ink wash painting|sumi-e, xuan paper, flowing ink gradients, negative space
+工笔重彩|Gongbi meticulous painting|fine outlines, mineral pigments, silk scroll, delicate detail
+青绿山水|Blue-green landscape painting|azurite and malachite, Wang Ximeng, panoramic mountains
+写意花鸟|Xieyi freehand bird-and-flower|spontaneous brush, Qi Baishi
+敦煌壁画|Dunhuang mural|flying apsaras, ochre and malachite, cave fresco, weathered texture
+唐风|Tang dynasty aesthetic|plump court ladies, opulent silk, gold ornaments
+宋代美学|Song dynasty aesthetic|restrained elegance, celadon tones, minimalist literati
+明清版画|Ming woodblock print|line engraving, book illustration
+年画|Chinese New Year print|nianhua, vivid red and green, auspicious figures
+剪纸|Chinese paper cutting|red paper cut, symmetrical silhouette
+皮影|Shadow puppet|translucent leather, colored silhouettes, backlit
+青花瓷|Blue and white porcelain|cobalt blue on white, ceramic glaze patterns
+新中式|New Chinese style|modern minimal with traditional motifs, muted jade and wood
+国潮|Guochao|Chinese trendy, bold red gold, street fashion fusion
+仙侠|Xianxia fantasy|floating immortals, misty peaks, flowing robes, ethereal
+武侠|Wuxia|martial arts, bamboo forest, swordsman, cinematic mist
+赛博国风|Cyber Chinese|neon pagodas, holographic lanterns, futuristic dynasty
+浮世绘|Ukiyo-e woodblock print|Hokusai, Hiroshige, flat color, bold outlines, wave patterns
+新版画|Shin-hanga|Kawase Hasui, atmospheric twilight, soft gradients
+大和绘|Yamato-e|Heian court scenes, gold clouds, scroll painting
+琳派|Rinpa school|gold leaf screens, stylized nature, Ogata Kōrin
+日式侘寂|Wabi-sabi|imperfect, aged textures, earthy muted, quiet beauty
+和风|Japanese traditional aesthetic|kimono patterns, shoji, cherry blossom
+日式极简|Japanese minimalism|zen, natural wood, empty space, soft light
+韩国民画|Korean minhwa folk painting|tigers and magpies, vivid folk colors
+泰式|Thai temple art|gold filigree, intricate patterns
+印度细密画|Indian Mughal miniature|intricate detail, jewel colors, gold borders
+波斯细密画|Persian miniature|flat perspective, ornate patterns, lapis blue
+藏族唐卡|Tibetan thangka|mandala, mineral pigments, sacred deities
+`},
+{c:"插画 · 动漫 · 卡通",d:"各种插画、动画与漫画画风",i:`
+日系动漫|Anime style|cel shading, clean line art, vibrant colors, Japanese animation
+吉卜力风|Studio Ghibli inspired|soft watercolor backgrounds, whimsical, pastoral, hand-painted
+新海诚风|Makoto Shinkai style|hyper-detailed sky, lens flare, luminous clouds, emotional lighting
+90年代复古动漫|90s retro anime|VHS grain, muted cel colors, Sailor Moon era
+少年漫画|Shonen manga|dynamic action lines, screentone, ink
+少女漫画|Shojo manga|sparkles, flowers, big glossy eyes, soft tones
+黑白漫画|Black and white manga|screentone, ink hatching
+美漫|American comic book|bold inks, halftone, Marvel DC style, dynamic poses
+欧漫/明线|Ligne claire|Hergé Tintin, uniform clean lines, flat colors
+法式BD|Franco-Belgian bande dessinée|Moebius, detailed sci-fi landscapes
+韩漫/条漫|Webtoon style|clean digital, soft shading, vertical panels
+Q版|Chibi|super-deformed, big head small body, cute
+迪士尼经典|Classic Disney animation|1950s hand-drawn, fairy tale
+皮克斯3D|Pixar style 3D|stylized characters, subsurface skin, warm lighting
+梦工厂|DreamWorks style|expressive faces, cinematic 3D
+蜘蛛侠平行宇宙|Spider-Verse style|halftone dots, chromatic offset, comic panels in 3D
+橡皮管动画|Rubber hose cartoon|1930s cartoon, Cuphead-like, pie-cut eyes
+卡通网络|Cartoon Network style|thick outlines, geometric characters
+扁平插画|Flat illustration|vector, no gradients, simple shapes, limited palette
+孟菲斯|Memphis design|squiggles, confetti shapes, bold clashing colors, 80s
+儿童绘本|Children's book illustration|gouache, gentle, storybook
+线稿|Line art|clean monoline, no fill
+涂鸦|Doodle|hand-drawn sketchy, playful
+概念艺术|Concept art|painterly, matte painting, environment design, ArtStation
+奇幻插画|Fantasy illustration|epic, magical, detailed armor, D&D art
+暗黑奇幻|Dark fantasy|grim, gothic, Berserk, Zdzisław Beksiński
+塔罗牌|Tarot card illustration|ornate border, symbolic, Rider-Waite
+复古科幻插画|Retro sci-fi pulp illustration|1950s pulp magazine cover, rockets
+复古海报|Vintage travel poster|WPA style, flat color, lithograph
+故事板|Storyboard sketch|rough pencil, panels, arrows
+时尚插画|Fashion illustration|elongated figures, marker, watercolor wash
+时装手稿|Fashion croquis|quick gestural lines
+`},
+{c:"绘画媒材 · 技法",d:"用什么材料画出来的质感",i:`
+油画|Oil painting|thick impasto, canvas texture, visible brushwork
+厚涂|Impasto|heavy palette knife strokes, textured paint
+水彩|Watercolor|wet-on-wet bleeding, paper texture, soft washes
+水粉|Gouache|opaque matte, flat color blocks
+丙烯|Acrylic painting|vivid, bold, slightly glossy
+蛋彩|Tempera|fine hatching, luminous, medieval panel
+壁画|Fresco|plaster texture, faded pigments
+粉彩|Pastel drawing|soft chalky, blended
+油画棒|Oil pastel|waxy textured strokes
+彩铅|Colored pencil|fine strokes, paper grain
+铅笔素描|Pencil sketch|graphite, cross-hatching, tonal shading
+炭笔|Charcoal drawing|smudged, dramatic contrast
+钢笔淡彩|Pen and wash|ink lines with watercolor
+墨水笔画|Ink drawing|stippling, cross-hatching
+马克笔|Marker rendering|Copic markers, industrial design sketch
+圆珠笔|Ballpoint pen drawing|blue ink, notebook paper
+蜡笔|Crayon drawing|childlike waxy texture
+喷枪|Airbrush art|smooth gradients, 80s chrome
+数字绘画|Digital painting|Procreate, painterly brushes
+木刻版画|Woodcut print|bold carved lines, ink texture
+麻胶版画|Linocut|high contrast, carved texture
+铜版蚀刻|Etching|fine engraved lines, intaglio
+雕版|Engraving|banknote line style, cross-hatched
+丝网印刷|Screen print|flat layered inks, slight misregistration
+孔版/Riso|Risograph print|grainy, fluorescent pink and blue, misregistration
+石版|Lithograph|grainy crayon texture
+拼贴|Collage|cut paper, mixed media, magazine clippings
+剪纸艺术|Paper cut art|layered paper, shadow depth
+纸艺|Papercraft|folded paper, origami
+彩色玻璃|Stained glass|lead lines, translucent jewel colors
+马赛克|Mosaic|small tiles, Roman mosaic
+刺绣|Embroidery|thread texture, cross-stitch
+挂毯|Tapestry|woven medieval textile
+沙画|Sand art|grainy, backlit
+粉笔画|Chalk art|chalkboard, dusty
+3D街头粉笔画|3D chalk pavement art|anamorphic illusion
+涂鸦墙|Graffiti|spray paint, street art, wildstyle lettering
+模板喷绘|Stencil art|Banksy, spray stencil
+金箔|Gold leaf|gilded, illuminated manuscript
+`},
+{c:"摄影 · 类型",d:"按题材与用途区分的摄影风格",i:`
+人像摄影|Portrait photography|85mm, shallow depth of field, catchlight
+时尚大片|Fashion editorial|Vogue cover, high fashion, studio lighting
+街头摄影|Street photography|candid, decisive moment, Henri Cartier-Bresson
+纪实摄影|Documentary photography|raw, photojournalism, Magnum
+战地摄影|War photojournalism|gritty, Robert Capa
+风光摄影|Landscape photography|golden hour, wide angle, Ansel Adams
+黑白摄影|Black and white photography|high contrast, zone system
+美食摄影|Food photography|overhead flat lay, natural window light, styled
+产品摄影|Product photography|studio, seamless background, commercial
+商业广告|Commercial advertising photo|clean, glossy, hero shot
+建筑摄影|Architectural photography|symmetry, tilt-shift lens, clean lines
+室内摄影|Interior photography|wide angle, natural light, Architectural Digest
+微距|Macro photography|extreme close-up, tiny details
+野生动物|Wildlife photography|telephoto, National Geographic
+水下摄影|Underwater photography|caustic light, blue tones
+天文摄影|Astrophotography|milky way, star trails, long exposure
+航拍|Aerial drone photography|top-down, bird's eye view
+长曝光|Long exposure|light trails, silky water
+红外摄影|Infrared photography|white foliage, surreal
+双重曝光|Double exposure|silhouette blended with landscape
+运动摄影|Sports photography|freeze motion, telephoto
+婚礼摄影|Wedding photography|romantic, soft, airy
+儿童摄影|Newborn / kids photography|soft pastel, gentle
+宝丽来|Polaroid photo|instant film border, faded colors
+胶片|Film photography|Kodak Portra 400, film grain
+富士胶片|Fujifilm look|Velvia vivid greens, Superia
+柯达金|Kodak Gold 200|warm nostalgic tones
+电影卷|CineStill 800T|tungsten, red halation, night neon
+lomo|Lomography|vignette, oversaturated, light leaks
+一次性相机|Disposable camera|direct flash, 2000s snapshot
+直闪|Direct flash photography|harsh flash, party snapshot, Terry Richardson
+胶片颗粒黑白|Ilford HP5 black and white|gritty grain
+暗房/银盐|Silver gelatin print|darkroom, rich blacks
+湿版|Wet plate collodion|tintype, 1800s, silvery
+达盖尔|Daguerreotype|antique, mirror-like
+氰版|Cyanotype|Prussian blue, botanical prints
+新闻纸|Newsprint halftone|grainy newspaper photo
+监控画面|CCTV footage|low-res, timestamp, fisheye
+手机随拍|iPhone snapshot|casual, natural, unedited
+`},
+{c:"摄影 · 镜头与构图",d:"景别、机位、镜头、构图术语",i:`
+大远景|Extreme wide shot|tiny subject in vast landscape
+远景|Wide shot|full environment
+全景|Full shot|head to toe
+中景|Medium shot|waist up
+近景|Medium close-up|chest up
+特写|Close-up|face fills frame
+大特写|Extreme close-up|eyes only, detail
+俯拍|High angle shot|looking down
+仰拍|Low angle shot|heroic, looking up
+顶拍|Top-down overhead|flat lay, bird's eye
+虫视|Worm's eye view|ground level looking up
+荷兰角|Dutch angle|tilted horizon, unease
+过肩|Over-the-shoulder shot|dialogue framing
+第一人称|POV shot|first person view
+鱼眼|Fisheye lens|extreme distortion, 8mm
+超广角|Ultra wide 14mm|exaggerated perspective
+长焦压缩|Telephoto compression|200mm, flattened background
+移轴微缩|Tilt-shift miniature|toy-like, selective focus
+浅景深|Shallow depth of field|creamy bokeh, f/1.4
+深景深|Deep focus|everything sharp, f/16
+变形宽银幕|Anamorphic lens|oval bokeh, horizontal flare, 2.39:1
+三分法|Rule of thirds|off-center subject
+中心对称|Symmetrical composition|centered, Wes Anderson framing
+引导线|Leading lines|lines guide to subject
+框中框|Frame within a frame|doorway, window framing
+负空间|Negative space|minimal, isolated subject
+黄金螺旋|Golden ratio composition|Fibonacci spiral
+前景遮挡|Foreground framing|blurred foreground elements
+剪影|Silhouette|backlit, dark figure
+动态模糊|Motion blur|panning, speed
+定格|Freeze frame|high shutter speed
+等距视角|Isometric view|30-degree, no perspective distortion
+正交视角|Orthographic view|flat projection
+`},
+{c:"光线 · 布光",d:"决定氛围的关键",i:`
+黄金时刻|Golden hour|warm low sun, long shadows
+蓝调时刻|Blue hour|cool twilight, city lights
+逆光|Backlighting|rim light, glowing edges
+轮廓光|Rim light|edge separation
+伦勃朗光|Rembrandt lighting|triangle of light on cheek
+蝴蝶光|Butterfly lighting|Paramount, beauty
+分割光|Split lighting|half face shadow
+明暗对照|Chiaroscuro|strong light-dark contrast
+低调|Low key lighting|dark, moody, deep shadows
+高调|High key lighting|bright, airy, minimal shadows
+柔光|Soft diffused light|overcast, softbox
+硬光|Hard light|crisp shadows, direct sun
+窗光|Window light|natural side light
+体积光|Volumetric lighting|god rays, light shafts, haze
+丁达尔效应|Tyndall effect|crepuscular rays through trees
+霓虹灯光|Neon lighting|pink and cyan glow
+赛博双色光|Teal and orange lighting|cinematic complementary
+彩色凝胶|Colored gel lighting|red and blue gels
+烛光|Candlelight|warm flicker, intimate
+火光|Firelight|orange glow
+月光|Moonlight|cold blue night
+生物荧光|Bioluminescence|glowing organisms, dark
+焦散|Caustics|light refracted through water
+斑驳光影|Dappled light|sunlight through leaves
+投影图案|Gobo lighting|window blind shadows, film noir
+舞台追光|Spotlight|theatrical, dark surround
+环形灯|Ring light|circular catchlight, beauty vlog
+摄影棚三点光|Three-point studio lighting|key fill back
+全局光照|Global illumination|ray traced bounce light
+雾气氛围|Atmospheric haze|fog, depth
+`},
+{c:"电影 · 导演风格",d:"借用导演/影片的视觉语言（风格参考词）",i:`
+韦斯·安德森|Wes Anderson style|symmetrical, pastel palette, whimsical, centered framing
+王家卫|Wong Kar-wai style|step-printing blur, saturated neon, moody Hong Kong, Christopher Doyle
+诺兰|Christopher Nolan style|IMAX, practical, cold blue grey, epic scale
+维伦纽瓦|Denis Villeneuve style|vast brutalist, muted haze, Roger Deakins
+银翼杀手|Blade Runner aesthetic|neon rain, dystopian, orange haze
+库布里克|Stanley Kubrick style|one-point perspective, cold symmetry
+大卫·芬奇|David Fincher style|desaturated green-yellow, low key precision
+塔可夫斯基|Tarkovsky style|long take, water, decay, spiritual
+黑泽明|Akira Kurosawa style|weather, telephoto battles, epic
+小津安二郎|Yasujirō Ozu style|tatami low camera, static, calm
+是枝裕和|Kore-eda style|natural light, quiet family
+岩井俊二|Shunji Iwai style|overexposed dreamy, youth
+张艺谋|Zhang Yimou style|saturated red, mass choreography, color symbolism
+侯孝贤|Hou Hsiao-hsien style|long static takes, ambient
+蒂姆·伯顿|Tim Burton style|gothic whimsical, striped, pale
+吉尔莫·德尔·托罗|Guillermo del Toro style|dark fairytale, amber and teal
+昆汀|Tarantino style|70s grindhouse, trunk shot
+斯皮尔伯格|Spielberg style|lens flare, wonder, backlit
+雷德利·斯科特|Ridley Scott style|smoke, epic, textured
+扎克·施奈德|Zack Snyder style|desaturated, speed ramp, high contrast
+迈克尔·贝|Michael Bay style|golden sunset, explosions, low angle hero
+索菲亚·科波拉|Sofia Coppola style|soft pastel, dreamy melancholy
+戈达尔/新浪潮|French New Wave|jump cuts, handheld, black and white Paris
+黑色电影|Film noir|hard shadows, venetian blinds, black and white
+新黑色|Neo-noir|neon, rain, moody
+意大利西部|Spaghetti western|extreme close-ups, dusty, Sergio Leone
+德国表现主义电影|German Expressionist film|Caligari, distorted sets
+赛璐珞默片|Silent film|sepia, vignette, intertitles
+70年代电影|1970s film look|warm grain, zoom lens
+80年代电影|1980s movie aesthetic|neon, haze, synth
+A24|A24 aesthetic|muted, intimate, slow-burn indie
+特艺七彩|Technicolor|saturated 1950s three-strip color
+漂白跳过|Bleach bypass|desaturated, high contrast, silvery
+宝莱坞|Bollywood|vibrant colors, musical spectacle
+港片|Hong Kong 90s cinema|neon, handheld action
+`},
+{c:"3D · CG · 渲染",d:"三维与渲染引擎质感",i:`
+虚幻引擎|Unreal Engine 5 render|photoreal, Lumen, Nanite
+Octane|Octane render|glossy, cinematic CG
+C4D|Cinema 4D|clean motion graphics 3D
+Blender|Blender Cycles render|ray traced
+光线追踪|Ray tracing|accurate reflections
+粘土风|Claymation|plasticine, fingerprints, stop motion
+黏土3D|Clay render|matte clay material, soft studio
+低多边形|Low poly|faceted geometry, flat shading
+等距3D|Isometric 3D diorama|miniature room, cute
+微缩场景|Miniature diorama|handcrafted model, tilt-shift
+盲盒手办|Blind box figure|Pop Mart style, vinyl toy, chibi
+乐高|LEGO style|brick built
+体素|Voxel art|cubes, Minecraft-like
+毛绒|Plush toy|felt, fuzzy fabric
+针毡|Needle felted|wool texture
+玻璃质感|Glassmorphism 3D|frosted glass, translucent
+液态金属|Liquid chrome|reflective metal blobs
+充气|Inflatable 3D|puffy balloon shapes
+磨砂塑料|Matte plastic|soft toy render
+赛博机甲|Mecha|hard surface, panel lines
+硬表面|Hard surface modeling|sci-fi greebles
+次表面散射|Subsurface scattering|translucent skin, wax
+全息|Holographic|iridescent rainbow foil
+线框|Wireframe|glowing mesh lines
+点云|Point cloud|LiDAR scan particles
+粒子|Particle system|millions of particles
+程序化|Procedural generative|noise, fractal
+分形|Fractal art|Mandelbulb, infinite recursion
+卡通渲染|Toon shading|cel-shaded 3D, Genshin style
+游戏CG|Game cinematic|AAA trailer quality
+PS1复古|PS1 graphics|low-res textures, vertex jitter
+N64|N64 style|blurry textures, low poly
+`},
+{c:"游戏美术",d:"游戏画风",i:`
+像素艺术|Pixel art|16-bit, limited palette, sprite
+8位|8-bit|NES, chiptune era
+32位像素|HD-2D|Octopath Traveler style, pixel with 3D lighting
+等距像素|Isometric pixel art|cozy room
+原神风|Genshin Impact style|anime cel 3D, bright fantasy
+塞尔达风|Breath of the Wild style|painterly cel shading
+魂系|Soulslike dark fantasy|gothic ruins, gloomy
+赛博朋克2077|Cyberpunk 2077 aesthetic|neon megacity
+堡垒之夜|Fortnite style|chunky stylized cartoon 3D
+暴雪手绘|Blizzard hand-painted texture|WoW, chunky stylized
+哈迪斯|Hades art style|bold ink, saturated, Supergiant
+空洞骑士|Hollow Knight style|hand-drawn gothic, muted
+纪念碑谷|Monument Valley style|impossible geometry, pastel isometric
+卡牌原画|Trading card game art|Magic the Gathering, epic splash
+立绘|Character splash art|full body, dynamic pose
+游戏UI|Game UI HUD|health bars, interface
+复古街机|Retro arcade|CRT, neon, 80s
+`},
+{c:"时代 · 复古 · 网络美学",d:"年代感与互联网亚文化",i:`
+维多利亚|Victorian|ornate, sepia engraving
+爱德华时代|Edwardian|lace, soft
+咆哮20年代|Roaring 1920s|flapper, jazz, Art Deco
+50年代|1950s Americana|diner, pastel, retro ads
+世纪中期现代|Mid-century modern|teak, atomic shapes
+60年代迷幻|1960s psychedelic|swirling colors, op patterns
+70年代|1970s retro|orange brown, groovy
+80年代|1980s retro|neon, VHS, Miami
+90年代|1990s aesthetic|grunge, disposable camera
+千禧Y2K|Y2K aesthetic|chrome, bubble fonts, iridescent, 2000s
+蒸汽波|Vaporwave|pink purple, Greek statues, Windows 95, glitch
+合成波|Synthwave|neon grid, sunset, 80s retro-futurism
+复古未来主义|Retro-futurism|1950s vision of the future
+原子朋克|Atompunk|space age, atomic
+城市流行|City pop|80s Japanese, pastel sunset
+Lo-fi|Lo-fi aesthetic|cozy study, warm, anime
+故障艺术|Glitch art|datamosh, RGB split
+VHS|VHS tape aesthetic|tracking lines, noise
+CRT|CRT monitor|scanlines, phosphor glow
+Frutiger Aero|Frutiger Aero|glossy bubbles, aqua, nature tech, 2000s
+怪异核心|Weirdcore|surreal, low-res, unsettling
+梦核|Dreamcore|nostalgic, hazy, liminal
+阈限空间|Liminal space|empty hallways, fluorescent, eerie
+后室|Backrooms|yellow wallpaper, liminal
+童年核|Kidcore|primary colors, toys
+旧网页|Old web / Web 1.0|GIFs, pixel fonts
+赛博Y2K|Cyber Y2K|metallic, futuristic
+Indie Sleaze|Indie sleaze|flash party, 2008
+`},
+{c:"科幻 · 朋克系",d:"各种 -punk 与未来风格",i:`
+赛博朋克|Cyberpunk|neon, rain, megacity, high tech low life
+蒸汽朋克|Steampunk|brass gears, Victorian, steam machines
+柴油朋克|Dieselpunk|1940s industrial, riveted metal
+太阳朋克|Solarpunk|green utopia, solar, lush architecture
+生物朋克|Biopunk|organic tech, genetic
+废土|Post-apocalyptic|ruins, wasteland, Mad Max
+核爆朋克|Nuclear wasteland|Fallout aesthetic
+丝绸朋克|Silkpunk|East Asian tech, bamboo and silk machines
+石器朋克|Stonepunk|primitive tech
+蒸汽波未来|Neo-futurism|sleek curves, Zaha Hadid
+硬科幻|Hard sci-fi|realistic spaceships, NASA-punk
+太空歌剧|Space opera|epic fleets, nebula
+外星|Alien world|bioluminescent flora
+机械神教|Grimdark sci-fi|Warhammer 40k, gothic tech
+科技极简|Tech minimal|Apple, white clean
+异形生物机械|Biomechanical|H.R. Giger, organic machine
+赛博格|Cyborg|chrome implants
+未来城市|Futuristic city|flying cars, skyscrapers
+`},
+{c:"恐怖 · 暗黑 · 情绪",d:"氛围与情绪类风格",i:`
+哥特|Gothic|dark cathedral, candles, black lace
+暗黑学院|Dark academia|old library, tweed, brown moody
+浅色学院|Light academia|cream, soft classical
+洛夫克拉夫特|Lovecraftian horror|cosmic tentacles, eldritch
+身体恐怖|Body horror|grotesque, Cronenberg
+民俗恐怖|Folk horror|rural ritual, Midsommar
+日式恐怖|J-horror|long black hair, grainy
+模拟恐怖|Analog horror|VHS found footage
+怪诞|Grotesque|distorted, uncanny
+忧郁|Melancholic|muted, rainy, lonely
+梦幻|Dreamy ethereal|soft glow, haze, pastel
+空灵|Ethereal|translucent, light
+治愈|Cozy healing|warm, soft, comforting
+孤独|Solitude|lone figure, vast space
+史诗|Epic|grand scale, dramatic sky
+神秘|Mysterious|fog, shadows
+浪漫|Romantic|soft pink, candle
+怀旧|Nostalgic|faded warm
+压迫感|Oppressive|brutalist, low ceiling
+宗教神圣|Divine sacred|halo, rays, cathedral
+`},
+{c:"生活方式 · 美学潮流",d:"社交媒体流行美学",i:`
+田园核|Cottagecore|wildflowers, linen, rural cottage
+森女|Mori girl|forest, layered natural fabrics
+仙子核|Fairycore|mushrooms, fairy wings, moss
+蘑菇核|Goblincore|moss, frogs, earthy
+海岸奶奶|Coastal grandmother|linen, beach house
+老钱风|Old money aesthetic|quiet luxury, beige, country club
+静奢|Quiet luxury|understated, neutral tones
+多巴胺|Dopamine dressing|bright joyful colors
+美拉德|Maillard style|brown caramel tones
+芭比|Barbiecore|hot pink, plastic
+清新|Fresh minimal|white, green, airy
+奶油风|Creamy aesthetic|soft beige, rounded
+北欧|Scandinavian|hygge, light wood, white
+日系杂志|Japanese magazine|Popeye, casual, film
+韩系ins|Korean Instagram aesthetic|soft beige, clean
+法式慵懒|French chic|effortless, Paris
+意式夏日|Italian summer|Amalfi, lemons, blue
+地中海|Mediterranean|white walls, blue doors
+波西米亚|Boho|macramé, earthy, rattan
+机能风|Techwear|black utility, straps, urban
+街头潮牌|Streetwear|hype, sneakers, graffiti
+朋克|Punk|leather, studs, DIY
+垃圾摇滚|Grunge|flannel, distressed
+Y2K辣妹|Y2K baddie|low rise, glossy
+赛博辣妹|Cyber girl|silver, futuristic
+甜酷|Sweet cool|pastel with edgy
+Clean fit|Clean girl aesthetic|slicked bun, minimal
+`},
+{c:"平面设计 · 海报",d:"设计流派与版式风格",i:`
+瑞士国际主义|Swiss design|grid system, Helvetica, asymmetric, International Typographic Style
+极简海报|Minimalist poster|one element, lots of whitespace
+野兽派网页|Brutalism graphic design|raw, harsh, default fonts
+新野兽派|Neo-brutalism|thick black borders, bright flat colors, hard shadows
+扁平化|Flat design|no shadows, simple icons
+拟物化|Skeuomorphism|realistic textures UI
+玻璃拟态|Glassmorphism|frosted translucent cards
+新拟态|Neumorphism|soft extruded shadows
+便当盒布局|Bento grid|modular rounded cards
+大字报|Bold typography poster|huge type, kinetic
+实验排版|Experimental typography|distorted letters
+酸性设计|Acid graphics|chrome type, rave, Y2K
+复古印刷|Vintage letterpress|worn ink
+半色调|Halftone|dot pattern
+双色调|Duotone|two-color overlay
+渐变|Gradient mesh|smooth vibrant gradients
+弥散光|Aurora gradient|blurred color blobs
+颗粒渐变|Grainy gradient|noise texture
+苏联海报|Soviet propaganda poster|red, heroic
+二战海报|WWII propaganda poster|bold, patriotic
+摇滚海报|Gig poster|psychedelic screen print
+电影海报|Movie poster|dramatic key art, title block
+杂志封面|Magazine cover|masthead, cover lines
+专辑封面|Album cover art|square, iconic
+信息图|Infographic|charts, icons, data
+图标|Icon set|consistent line icons
+贴纸|Sticker design|die-cut, white border
+徽章|Badge emblem|vintage logo
+纹样|Seamless pattern|repeating tile
+蓝图|Blueprint|white lines on blue, technical
+技术图纸|Technical drawing|exploded view, annotations
+爆炸图|Exploded view diagram|parts separated
+科学插图|Scientific illustration|botanical, anatomical plates
+地图|Fantasy map|parchment, hand-drawn
+`},
+{c:"建筑 · 空间 · 室内",d:"建筑流派与空间风格",i:`
+粗野主义|Brutalist architecture|raw concrete, monolithic
+现代主义|Modernist architecture|Le Corbusier, pilotis
+解构主义|Deconstructivism|Frank Gehry, fragmented
+参数化|Parametric architecture|Zaha Hadid, flowing curves
+哥特建筑|Gothic cathedral|flying buttresses, spires
+古典|Classical architecture|columns, pediment
+巴洛克建筑|Baroque architecture|ornate domes
+日式建筑|Japanese architecture|wood, engawa, zen garden
+中式园林|Chinese classical garden|moon gate, pavilion, rockery
+徽派|Huizhou architecture|white walls, black tiles
+江南水乡|Jiangnan water town|canals, stone bridges
+未来主义建筑|Futuristic architecture|white curves
+仿生建筑|Biophilic design|plants, living walls
+工业风|Industrial interior|exposed brick, metal
+侘寂室内|Wabi-sabi interior|plaster walls, natural
+极简室内|Minimalist interior|white, sparse
+法式复古|French vintage interior|moulding, chandelier
+中古风|Mid-century interior|Eames chair
+孟菲斯室内|Memphis interior|playful shapes
+赛博室内|Cyberpunk interior|neon, cramped
+废墟|Abandoned ruins|overgrown, decay
+`},
+{c:"自然 · 材质质感",d:"可叠加的材质与质感词",i:`
+大理石|Marble|veined white stone
+黄金|Gold|polished, luxurious
+铬|Chrome|mirror finish
+磨砂玻璃|Frosted glass|diffused
+水晶|Crystal|refractive, prismatic
+冰|Ice|frozen, translucent blue
+火焰|Fire|flames, embers
+烟雾|Smoke|wisps, swirling
+水|Water|ripples, splash
+液体|Liquid|fluid simulation
+丝绸|Silk|flowing fabric, sheen
+天鹅绒|Velvet|rich soft texture
+皮革|Leather|worn, stitched
+木纹|Wood grain|natural oak
+锈蚀|Rust|corroded metal
+混凝土|Concrete|raw texture
+纸张|Paper texture|grain, fibers
+羊皮纸|Parchment|aged, stained
+陶瓷|Ceramic|glazed
+珐琅|Enamel|cloisonné
+翡翠|Jade|green translucent stone
+琥珀|Amber|warm, insects trapped
+珍珠|Pearl|iridescent
+苔藓|Moss|lush green
+花卉|Floral|blooming flowers
+云|Clouds|fluffy, cumulus
+星空|Starry sky|cosmos, nebula
+极光|Aurora|northern lights
+`},
+{c:"色彩 · 调色",d:"配色与调色方向",i:`
+单色|Monochrome|single hue
+黑白|Black and white|grayscale
+高饱和|Vibrant saturated|bold colors
+低饱和|Desaturated muted|soft faded
+莫兰迪|Morandi colors|dusty grey pastels
+马卡龙|Pastel macaron|soft candy pastels
+大地色|Earth tones|ochre, terracotta, olive
+霓虹色|Neon colors|fluorescent
+复古暖调|Warm vintage tones|amber, faded
+冷调|Cool tones|blue, teal
+青橙|Teal and orange|cinematic grade
+赛博紫粉|Pink and purple neon|synthwave
+红黑|Red and black|dramatic
+黑金|Black and gold|luxury
+蓝白|Blue and white|clean, fresh
+互补色|Complementary colors|high contrast pairs
+类比色|Analogous colors|harmonious
+三原色|Primary colors|red yellow blue
+深色模式|Dark mode palette|deep navy, accents
+褪色胶片|Faded film|lifted blacks
+棕褐|Sepia|antique brown
+彩虹|Rainbow|full spectrum
+中国传统色|Chinese traditional colors|vermilion, indigo, celadon
+`},
+{c:"视频 · 动态风格",d:"适合 AI 视频（可灵 / Runway / 即梦 / Veo）的运动与镜头",i:`
+推镜|Dolly in|slow push in
+拉镜|Dolly out|pull back reveal
+摇镜|Pan|horizontal camera pan
+升降|Crane shot|rising camera
+环绕|Orbit shot|360 around subject
+跟拍|Tracking shot|following subject
+手持|Handheld camera|shaky, documentary
+稳定器|Steadicam|smooth glide
+希区柯克变焦|Dolly zoom|vertigo effect
+FPV穿越|FPV drone|fast fly-through
+延时|Time-lapse|clouds racing
+升格慢动作|Slow motion|120fps
+子弹时间|Bullet time|frozen 360
+一镜到底|Single take long shot|continuous
+定格动画|Stop motion|choppy frame rate
+转描|Rotoscope|traced animation
+二维逐帧|Hand-drawn 2D animation|frame by frame
+MG动画|Motion graphics|kinetic shapes
+文字动效|Kinetic typography|animated text
+变形过渡|Morph transition|seamless transform
+`},
+{c:"艺术家参考 · 当代与插画名家",d:"常用艺术家风格锚点（作为风格参考使用）",i:`
+宫崎骏|Hayao Miyazaki|gentle fantasy, lush nature
+今敏|Satoshi Kon|psychological, surreal transitions
+大友克洋|Katsuhiro Otomo|Akira, detailed urban decay
+押井守|Mamoru Oshii|Ghost in the Shell, melancholic cyber
+天野喜孝|Yoshitaka Amano|ethereal flowing lines, Final Fantasy
+鸟山明|Akira Toriyama|clean bold manga
+井上雄彦|Takehiko Inoue|ink brush realism, Vagabond
+草间弥生|Yayoi Kusama|polka dots, infinity
+村上隆|Takashi Murakami|superflat, smiling flowers
+奈良美智|Yoshitomo Nara|defiant children
+穆夏|Alphonse Mucha|Art Nouveau women
+克里姆特|Gustav Klimt|gold patterns
+梵高|Vincent van Gogh|swirling impasto
+莫奈|Claude Monet|water lilies
+霍珀|Edward Hopper|lonely urban light
+诺曼·洛克威尔|Norman Rockwell|Americana storytelling
+萨金特|John Singer Sargent|bravura portrait
+弗拉泽塔|Frank Frazetta|muscular fantasy
+贝克辛斯基|Zdzisław Beksiński|dystopian surreal
+吉格尔|H.R. Giger|biomechanical
+墨比斯|Moebius|clean sci-fi linework
+詹姆斯·吉尼|James Gurney|Dinotopia, realistic fantasy
+西蒙·斯塔伦哈格|Simon Stålenhag|rural sci-fi, robots in landscape
+贝克|Beeple|sci-fi surreal render
+詹姆斯·简|James Jean|flowing ornate surreal
+金政基|Kim Jung Gi|dense line drawing
+托尔金插画|Alan Lee|misty Tolkien watercolor
+艾雪|M.C. Escher|impossible tessellations
+马格里特|René Magritte|bowler hat surreal
+达利|Salvador Dalí|melting clocks
+安妮·莱博维茨|Annie Leibovitz|dramatic celebrity portrait
+彼得·林德伯格|Peter Lindbergh|black and white supermodel
+蜷川实花|Mika Ninagawa|hyper saturated flowers
+荒木经惟|Nobuyoshi Araki|raw intimate
+森山大道|Daido Moriyama|grainy high contrast street
+罗杰·狄金斯|Roger Deakins|silhouettes, controlled light
+杜可风|Christopher Doyle|saturated handheld
+`},
+{c:"质量 · 增强修饰词",d:"放在末尾提升画质（按需选用）",i:`
+杰作|Masterpiece|best quality, highly detailed
+超精细|Ultra detailed|intricate details, 8k
+摄影级真实|Photorealistic|hyperrealistic, lifelike
+电影感|Cinematic|film still, color graded
+锐利对焦|Sharp focus|crisp
+专业摄影|Professional photography|award winning
+获奖作品|Award-winning|trending on ArtStation
+柔和色调|Soft tones|gentle palette
+高动态范围|HDR|high dynamic range
+干净背景|Clean background|isolated, studio
+`},
+{c:"负面提示词 · 常用",d:"SD / Flux / 即梦等支持负面词时使用",i:`
+通用负面|General negative|lowres, blurry, jpeg artifacts, watermark, text, signature, worst quality
+人体负面|Anatomy negative|bad anatomy, extra fingers, mutated hands, deformed face, extra limbs
+构图负面|Composition negative|cropped, out of frame, cluttered, duplicate
+风格负面|Style negative|oversaturated, plastic skin, cgi look, cartoonish (photo only)
+`}
+];
+// 示例图统一主体（同一主体换风格，方便横向比较）；返回空 = 该类不出图
+/*SUBJ*/const SUBJ=c=>c.startsWith("建筑")?"a house by a lake with trees":c.startsWith("自然")?"a small fox figurine on a table":c.startsWith("色彩")?"a girl with an umbrella on a city street":c.startsWith("视频")||c.startsWith("负面")||c.startsWith("质量")?"":c.startsWith("摄影 · 镜头")||c.startsWith("光线")?"a young woman in a red coat in a city street":"a young woman with a cat sitting by a window";/*SUBJ*/
+// 解析
+const CATS = DATA.map((g,gi)=>({name:g.c,desc:g.d,items:g.i.trim().split("\n").map((l,ii)=>{const [zh,en,kw]=l.split("|");return{id:gi+"-"+ii,zh,en,kw:kw||"",cat:g.c}})}));
+const ALL = CATS.flatMap(c=>c.items);
+let fav = new Set(JSON.parse(localStorage.getItem("styleFav")||"[]"));
+let picked = [];let onlyFav=false;
+const $=s=>document.querySelector(s);
+$("#stat").textContent=`${CATS.length} 大类 · ${ALL.length} 个风格 · 点 ★ 收藏（存在本机浏览器）`;
+function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",1200)}
+function copy(t){
+  const fb=()=>{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");toast("已复制")}catch(e){prompt("复制下面的内容：",t)}ta.remove()};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(()=>toast("已复制"),fb);else fb();
+}
+const EXAMPLE_PROMPTS = {
+  "3-37": "a young woman with a cat sitting by a window, two-tone stencil print on rough plaster, crisp cutout edges, visible spray overshoot",
+  "4-4": "a young woman with a cat sitting by a window, gritty black-and-white documentary photograph in a civilian home, natural window light, candid framing, coarse film grain",
+  "4-30": "a young woman with a cat sitting by a window, candid 35mm snapshot with harsh direct on-camera flash, hard shadows and bright specular highlights",
+  "7-1": "a young woman with a cat sitting by a window, moody Hong Kong apartment, saturated red and green neon through glass, step-printed motion trails",
+  "7-9": "a young woman with a cat sitting by a window, low camera at tatami height, static balanced framing through sliding doors, quiet domestic scene",
+  "7-12": "a young woman with a cat sitting by a window, crimson textiles, layered repetitions of red, centered theatrical composition, symbolic color contrasts",
+  "9-7": "a young woman with a cat sitting by a window, original futuristic neon megacity seen through the window, rain, turquoise and magenta signs, dense industrial architecture",
+  "11-6": "a young woman with a cat sitting by a window, retro-futurist nuclear wasteland beyond the window, dust, sun-bleached concrete and salvaged mid-century machinery",
+  "11-15": "a young woman with a cat sitting by a window, original surreal setting with ribbed organic machinery and articulated metal tendons around the window, monochrome texture",
+  "15-2": "a house by a lake with trees, deconstructivist architecture with asymmetric intersecting planes and fragmented metallic volumes",
+  "15-3": "a house by a lake with trees, parametric architecture with flowing continuous curves, a rhythmic ribbed facade and sculptural white surfaces",
+  "19-0": "a young woman with a cat sitting by a window, hand-drawn gentle fantasy animation, lush nature outside the window, cel shading and watercolor scenery",
+  "19-1": "a young woman with a cat sitting by a window, psychological anime atmosphere, window reflection dissolving into a surreal second room, shifting perspective",
+  "19-2": "a young woman with a cat sitting by a window, detailed hand-drawn dystopian animated city, weathered concrete, layered infrastructure and precise ink lines",
+  "19-4": "a young woman with a cat sitting by a window, ethereal fantasy illustration, flowing ink contours, delicate washes and airy negative space",
+  "19-6": "a young woman with a cat sitting by a window, realistic monochrome brush-and-ink illustration, dry-brush texture, expressive strokes and careful anatomy",
+  "19-7": "a young woman with a cat sitting by a window, immersive installation of repeating polka dots and mirrors, lights receding into infinity",
+  "19-8": "a young woman with a cat sitting by a window, superflat graphic illustration, cheerful floral motifs, bold outlines and solid candy colors",
+  "19-9": "a young woman with a cat sitting by a window, quietly defiant expression, pared-down pop illustration, large eyes and an uncluttered pastel background",
+  "19-10": "a young woman with a cat sitting by a window, Art Nouveau lithograph, botanical ornament, sinuous linework and an ornamental circular frame",
+  "19-13": "a young woman with a cat sitting by a window, impressionist oil painting, loose color dabs and reflected light from a water lily pond outside",
+  "19-14": "a young woman with a cat sitting by a window, lonely urban interior, geometric bands of strong window light and deep shadow, restrained colors, oil painting",
+  "19-19": "a young woman with a cat sitting by a window, surreal biomechanical illustration, layered organic ribs, dark metallic textures and airbrushed shading",
+  "19-21": "a young woman with a cat sitting by a window, realistically painted fantasy, convincing daylight and perspective, a distant dinosaur outside the window",
+  "19-22": "a young woman with a cat sitting by a window, quiet rural science fiction, weathered robots in a misty landscape beyond the window, muted overcast light",
+  "19-23": "a young woman with a cat sitting by a window, surreal science-fiction 3D rendering, monumental impossible forms, glossy surfaces and atmospheric haze",
+  "19-24": "a young woman with a cat sitting by a window, ornate surreal illustration, flowing lines and intricate botanical forms curling around the window",
+  "19-25": "a young woman with a cat sitting by a window, dense observational ink drawing, confident fine lines, richly detailed room, strong perspective",
+  "19-26": "a young woman with a cat sitting by a window, misty high-fantasy watercolor, pale architectural silhouettes and layered woodland outside",
+  "19-27": "a young woman with a cat sitting by a window, monochrome print with impossible architecture and interlocking tessellations surrounding the window",
+  "19-30": "a young woman with a cat sitting by a window, dramatically lit editorial portrait, carefully staged interior, deep shadows and focused soft key light",
+  "19-31": "a young woman with a cat sitting by a window, black-and-white fashion portrait, natural styling, strong contrasts and restrained expression",
+  "19-32": "a young woman with a cat sitting by a window, highly saturated floral color photography, vivid blooms surrounding the window, magenta and red highlights",
+  "19-33": "a young woman with a cat sitting by a window, raw intimate domestic snapshot, close framing, unposed gesture, ambient light and analog grain",
+  "19-34": "a young woman with a cat sitting by a window, gritty high-contrast black-and-white street photograph seen through the window, coarse grain and off-center framing",
+  "19-35": "a young woman with a cat sitting by a window, cinematic silhouette against precisely shaped window light, controlled exposure and restrained palette",
+  "19-36": "a young woman with a cat sitting by a window, saturated handheld cinematography, colored reflections across the window, expressive framing and slight movement"
+};
+const examplePrompt=x=>EXAMPLE_PROMPTS[x.id]||[SUBJ(x.cat),x.en,x.kw].join(", ");
+const COMPARISONS = {
+  "20-0": ["普通快照", "构图与光影更讲究"],
+  "20-1": ["纹理简化", "毛发与织物细节丰富"],
+  "20-2": ["插画表现", "真实光线与肤质"],
+  "20-3": ["日常快照", "电影式布光与调色"],
+  "20-4": ["焦点偏移", "眼睛清晰对焦"],
+  "20-5": ["随手拍摄", "有控制的布光与构图"],
+  "20-6": ["平实记录", "讲究叙事与时机"],
+  "20-7": ["色彩浓烈", "低对比与柔和过渡"],
+  "20-8": ["高光溢出、暗部丢失", "亮窗和暗部保留细节"],
+  "20-9": ["背景杂乱", "背景简洁"],
+  "21-0": ["模糊、压缩痕迹、水印", "清晰干净"],
+  "21-1": ["多指或手指粘连", "五指结构自然"],
+  "21-2": ["裁切、杂乱或重复", "主体完整、层次清楚"],
+  "21-3": ["过饱和、塑料肤质", "自然色彩与肤质"]
+};
+function comparisonLabels(id) {
+  const labels=COMPARISONS[id];
+  const negative=id.startsWith("21-");
+  return '<div class="comparison-labels"><span>'+ (negative?"常见问题 · ":"") +labels[0]+'</span><span>'+ (negative?"目标效果 · ":"") +labels[1]+'</span></div>';
+}
+function comparisonImage(x) {
+  return `<figure class="comparison"><img class="thumb" loading="lazy" src="thumbs/${x.id}.jpg" alt="${x.zh}对照图" onclick="zoom('${x.id}')" onerror="this.closest('figure').hidden=true">${comparisonLabels(x.id)}</figure>`;
+}
+const isMotion=x=>x.cat.startsWith("视频");
+const assetPath=x=>"thumbs/"+x.id+(isMotion(x)?".gif":".jpg");
+function render(){
+  const q=$("#q").value.trim().toLowerCase();
+  $("#nav").innerHTML=CATS.map((c,i)=>`<a onclick="document.getElementById('cat${i}').scrollIntoView({behavior:'smooth'})">${c.name.split(" · ")[0]}${c.name.includes(" · ")?"·"+c.name.split(" · ")[1]:""}<span>${c.items.length}</span></a>`).join("");
+  $("#main").innerHTML=CATS.map((c,i)=>{
+    const its=c.items.filter(x=>(!onlyFav||fav.has(x.id))&&(!q||(x.zh+x.en+x.kw+x.cat).toLowerCase().includes(q)));
+    if(!its.length)return"";
+    return `<section class="cat" id="cat${i}"><h2>${c.name}</h2><p>${c.desc}</p><div class="grid">${its.map(x=>`
+      <div class="card ${picked.includes(x.id)?"sel":""}"><span class="star ${fav.has(x.id)?"on":""}" onclick="tf('${x.id}')">★</span>
+      ${isMotion(x)?`<img class="thumb motion-thumb" loading="lazy" src="${assetPath(x)}" alt="${x.zh}动态示意" title="${x.en}, ${x.kw}" onclick="zoom('${x.id}')">`:COMPARISONS[x.id]?comparisonImage(x):SUBJ(x.cat)?`<img class="thumb" loading="lazy" src="thumbs/${x.id}.jpg" title="${EXAMPLE_PROMPTS[x.id]?"改写后的示例图提示词":"示例图提示词"}：${examplePrompt(x)}" onclick="zoom('${x.id}')" onerror="this.outerHTML='<div class=nothumb>示例图生成中…</div>'">`:""}
+      <b>${x.zh}</b><div class="en">${x.en}</div><div class="kw">${x.kw}</div>
+      <div class="ops"><button onclick="cp('${x.id}')">复制</button><button onclick="pk('${x.id}')">${picked.includes(x.id)?"− 移出":"+ 组合"}</button></div>
+      <div class="links">看真实作品：${links(x)}</div></div>`).join("")}</div></section>`}).join("")||`<p class="tip">没有匹配结果</p>`;
+}
+const byId=id=>ALL.find(x=>x.id===id);
+function links(x){const q=encodeURIComponent(x.en);return [
+ ["Lexica","https://lexica.art/?q="+q],["Civitai","https://civitai.com/search/images?query="+q],
+ ["Midlibrary","https://midlibrary.io/?s="+q],["谷歌图片","https://www.google.com/search?tbm=isch&q="+encodeURIComponent(x.en+" art")],
+ ["Pinterest","https://www.pinterest.com/search/pins/?q="+q]].map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(" · ")}
+window.zoom=id=>{const x=byId(id);const b=$("#lb");b.querySelector("img").src=assetPath(x);
+ if (isMotion(x)) {
+   b.querySelector("p").innerHTML=`<b>${x.zh}</b>　<span style="color:var(--acc2)">${x.en}</span><br><code>${full(x)}</code><br><span class="tip">循环 GIF · 运镜或动画技法示意</span>`;
+   b.style.display="flex";
+   return;
+ }
+ if (COMPARISONS[id]) {
+   const note=id.startsWith("21-")?"画面用于解释负面词所指的问题。":"画面用于解释修饰词可能表达的视觉方向。";
+   const broad=["20-0","20-5","20-6"].includes(id)?" 这类词没有统一的视觉标准。":"";
+   b.querySelector("p").innerHTML=`<b>${x.zh}</b>${comparisonLabels(id)}<span class="tip">${note}${broad} 此对照为教学示意，未进行模型参数测试。</span>`;
+   b.style.display="flex";
+   return;
+ }
+ b.querySelector("p").innerHTML=`<b>${x.zh}</b>　<span style="color:var(--acc2)">${x.en}</span><br><span class="tip">${EXAMPLE_PROMPTS[id]?"改写后的示例图提示词":"示例图提示词"}：</span><code>${examplePrompt(x)}</code><br><span class="tip">示例图为 AI 模型按统一主体生成，仅示意风格方向；高质量效果点卡片下方链接看真实作品。</span>`;b.style.display="flex"};
+function full(x){return x.en+(x.kw?", "+x.kw:"")}
+window.cp=id=>copy(full(byId(id)));
+window.tf=id=>{fav.has(id)?fav.delete(id):fav.add(id);localStorage.setItem("styleFav",JSON.stringify([...fav]));render()};
+window.pk=id=>{picked.includes(id)?picked=picked.filter(x=>x!==id):picked.push(id);render();build()};
+function build(){
+  const m=$("#model").value,s=$("#subject").value.trim();
+  const parts=picked.map(id=>byId(id)).map(x=>m==="sd"?`(${x.en}:1.2), ${x.kw}`:full(x));
+  let p=[s,...parts].filter(Boolean).join(", ");
+  if(m==="mj"&&p)p+=" --ar 16:9 --style raw --v 7";
+  if(m==="plain"&&p)p=(s?s+"。":"")+"风格："+picked.map(id=>byId(id).zh).join("、")+"。"+parts.join(", ");
+  $("#out").value=p;
+}
+$("#q").oninput=render;$("#subject").oninput=build;$("#model").onchange=build;
+$("#favBtn").onclick=()=>{onlyFav=!onlyFav;$("#favBtn").classList.toggle("on",onlyFav);render()};
+$("#copyAll").onclick=()=>copy($("#out").value);
+$("#clearB").onclick=()=>{picked=[];render();build()};
+$("#randBtn").onclick=()=>{const pickCat=n=>{const c=CATS.find(c=>c.name.startsWith(n));return c.items[Math.floor(Math.random()*c.items.length)].id};
+  picked=[pickCat("插画")||0,pickCat("光线"),pickCat("摄影 · 镜头"),pickCat("色彩")];render();build();toast("已随机组合 4 个风格")};
+$("#exportBtn").onclick=()=>{const b=new Blob([JSON.stringify([...fav].map(byId),null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="我的风格收藏.json";a.click()};
+$("#mdBtn").onclick=()=>{const md="# AI 视觉风格提示词总库\n\n"+CATS.map(c=>`## ${c.name}\n\n${c.desc}\n\n| 中文 | 风格词 | 关键词 |\n|---|---|---|\n`+c.items.map(x=>`| ${x.zh} | ${x.en} | ${x.kw} |`).join("\n")).join("\n\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([md],{type:"text/markdown"}));a.download="风格提示词总库.md";a.click()};
+const projectKey="styleLibraryProjectV1";
+const projectFields={name:"#projectName",rules:"#projectRules",scenes:"#projectScenes",mode:"#projectMode"};
+const projectModes=["plain","mj","sd","video"];
+function projectState(){
+  return {version:1,styles:[...picked],...Object.fromEntries(Object.entries(projectFields).map(([key,id])=>[key,$(id).value]))};
+}
+function readProject(data){
+  if(data?.version!==1 || !Array.isArray(data.styles))throw Error("无法识别方案格式");
+  picked=[...new Set(data.styles.filter(id=>typeof id==="string"&&byId(id)))];
+  for(const [key,id] of Object.entries(projectFields)){
+    const value=typeof data[key]==="string"?data[key]:"";
+    $(id).value=key==="mode"?(projectModes.includes(value)?value:"plain"):value.slice(0,$(id).maxLength);
+  }
+}
+function buildProject(state){
+  const styles=state.styles.map(byId);
+  const negatives=styles.filter(x=>x.cat.startsWith("负面")).map(x=>x.kw).filter(Boolean);
+  const motion=styles.filter(isMotion);
+  const visual=styles.filter(x=>!isMotion(x)&&!x.cat.startsWith("负面"));
+  const scenes=state.scenes.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  return scenes.map((scene,i)=>{
+    const lines=[String(i+1).padStart(2,"0")+"  "+scene];
+    if(state.rules.trim())lines.push("固定要求："+state.rules.trim());
+    if(visual.length)lines.push("视觉方向："+visual.map(x=>state.mode==="plain"||state.mode==="video"?x.zh+"（"+full(x)+"）":full(x)).join("、"));
+    if(state.mode==="video"&&motion.length)lines.push("镜头与动态："+motion.map(x=>x.zh+"（"+full(x)+"）").join("、"));
+    if(negatives.length){
+      if(state.mode==="mj")lines.push("--no "+negatives.join(", "));
+      else lines.push((state.mode==="sd"?"独立负面提示词：":"避免出现：")+negatives.join(", "));
+    }
+    return lines.join("\n");
+  }).join("\n\n");
+}
+function refreshProject(){
+  const state=projectState();
+  const refs=$("#projectReferences");
+  refs.replaceChildren();
+  for(const id of state.styles){
+    const x=byId(id),figure=document.createElement("figure"),image=document.createElement("img"),caption=document.createElement("figcaption");
+    image.src=assetPath(x);image.alt=x.zh;image.loading="lazy";
+    caption.textContent=x.zh;
+    figure.append(image,caption);refs.append(figure);
+  }
+  $("#projectOutput").value=buildProject(state);
+  try{localStorage.setItem(projectKey,JSON.stringify(state));}catch{}
+}
+$("#projectOpen").onclick=()=>{
+  if(!$("#projectScenes").value)$("#projectScenes").value=$("#subject").value.trim();
+  refreshProject();$("#projectStatus").textContent="";$("#project").showModal();
+};
+$("#projectClose").onclick=()=>$("#project").close();
+for(const id of Object.values(projectFields))$(id).oninput=()=>{
+  const state=projectState();
+  $("#projectOutput").value=buildProject(state);
+  try{localStorage.setItem(projectKey,JSON.stringify(state));}catch{}
+};
+$("#projectCopy").onclick=()=>{
+  const text=$("#projectOutput").value;
+  if(!text){$("#projectStatus").textContent="请先填写一个场景。";return;}
+  copy(text);
+  $("#projectStatus").textContent="提示词已生成，可在此文本框内手动复制。";
+};
+$("#projectExport").onclick=()=>{
+  const state=projectState(),url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:"application/json"}));
+  const link=document.createElement("a");link.href=url;
+  link.download=(state.name.trim()||"项目风格方案").replace(/[<>:"/\\|?*]/g,"_")+".json";
+  link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$("#projectImport").onclick=()=>$("#projectFile").click();
+$("#projectFile").onchange=async()=>{
+  const input=$("#projectFile"),file=input.files[0];
+  if(!file)return;
+  try{
+    if(file.size>100000)throw Error("文件过大");
+    readProject(JSON.parse(await file.text()));
+    render();build();refreshProject();$("#projectStatus").textContent="方案已导入。";
+  }catch{$("#projectStatus").textContent="导入失败，请选择本页导出的方案 JSON。";}
+  input.value="";
+};
+try{const last=localStorage.getItem(projectKey);if(last)readProject(JSON.parse(last));}catch{}
+render();
+build();
+</script>
+<script src="fusion-samples.js"></script>
+<script src="fusion-workspace.js"></script>
+<script src="guide.js"></script>
+<script src="recommendations.js"></script>
+<script src="studio-fusion.js"></script>
+<script src="studio.js"></script>
+</body>
+</html>

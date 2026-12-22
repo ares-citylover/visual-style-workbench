@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-22",
+  "checks": [
+    "All 12 purposes show distinct decoded hero references and 12 candidates; original 594 IDs retained.",
+    "CLI project imports into the bundled browser application with scenes, brand and permanent role IDs intact.",
+    "Name and full descriptor copy work; fusion choices survive role changes without replacing project slots.",
+    "Fusion copies its editable draft, disables unconfigured API, and shows only the explicitly imported existing sample.",
+    "390 / 768 / 1440 pixel layouts have no page or fusion dialog horizontal overflow.",
+    "Imported image and actual prompt remain in the archive and open at native size; no JavaScript errors or API requests."
+  ],
+  "errors": [],
+  "images": "Screenshots use a fictional demo and an existing AI sample imported explicitly; no newly generated or customer work.",
+  "api": "No paid generation requests.",
+  "status": "passed"
+}

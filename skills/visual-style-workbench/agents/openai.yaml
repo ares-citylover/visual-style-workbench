@@ -1,0 +1,4 @@
+interface:
+  display_name: "视觉风格工作台"
+  short_description: "查找594个视觉词条，编写融合试画提示词，并建立可导入的系列创作方案"
+  default_prompt: "使用 $visual-style-workbench 为我的主题选择风格、编写融合提示词，并给出可导入的方案。"
