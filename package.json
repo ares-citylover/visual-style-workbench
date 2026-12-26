@@ -1,10 +1,12 @@
 {
   "name": "visual-style-workbench",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "description": "Offline visual style catalog, fusion prompt workbench, image archive and agent skill",
   "license": "MIT",
-  "engines": {"node": ">=22"},
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node skills/visual-style-workbench/assets/workbench/style-workbench.mjs",
     "catalog": "python skills/visual-style-workbench/scripts/workbench.py stats"

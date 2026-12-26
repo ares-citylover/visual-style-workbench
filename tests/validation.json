@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-22",
+  "date": "2026-12-26",
   "checks": [
     "All 12 purposes show distinct decoded hero references and 12 candidates; original 594 IDs retained.",
     "CLI project imports into the bundled browser application with scenes, brand and permanent role IDs intact.",

@@ -48,6 +48,9 @@
   try{brands=JSON.parse(localStorage.getItem(brandKey)||'[]').slice(0,20).filter(x=>x&&typeof x.name==='string').map(x=>({name:x.name.slice(0,100),colors:String(x.colors||'').slice(0,200),rules:String(x.rules||'').slice(0,2000)}));}catch{}
   let current=projects[0]?clean(projects[0]):blank(),route='create',activeRole='主风格',page=0,taskFilter='',favOnly=false,candidateMode='purpose',archiveFilter='all';
   let imageRecords=[],db,apiReady=false,apiModel='',busy=false,saveTimer;
+  let archiveReview='all';
+  const reviewLabels={all:'全部状态',pending:'待审',changes:'需修改',approved:'可交付'};
+  const reviewState=r=>['pending','changes','approved'].includes(r.review)?r.review:'pending';
   // 临时比较篮独立于项目和收藏；仅保留原库永久编号，不改写用户存储。
   let compareIds=[];
   let resultCompareIds=[]; // 成图对照独立于参考图，不写入用户档案。
@@ -73,13 +76,21 @@
     <dialog id="atInspectDialog" aria-labelledby="atInspectTitle" aria-describedby="atInspectHint"><div class="at-compare-head"><div><p class="at-kicker">审核前，看清细节</p><h2 id="atInspectTitle">成图细节</h2></div><button id="atInspectClose" autofocus>关闭查看</button></div><p id="atInspectSource" class="at-muted"></p><div class="at-inspect-tools"><div><button id="atInspectFit" aria-pressed="true" disabled>适应窗口</button><button id="atInspectNative" aria-pressed="false" disabled>原尺寸</button></div><span id="atInspectSize" role="status" class="at-muted"></span></div><p id="atInspectHint" class="at-muted">原尺寸按图片实际像素大小显示。超出窗口时，可滚动或在查看区按方向键查看细节；按 Esc 返回档案。</p><div id="atInspectViewport" tabindex="0" role="region" aria-label="成图查看区，可滚动查看细节"><img id="atInspectImage" alt="档案成图"></div></dialog>
     <dialog id="atDeleteDialog"><h2>删除这个项目？</h2><p>会删除方案和关联的成图记录。建议先导出备份。</p><div class="at-actions"><button id="atDeleteCancel">保留</button><button id="atDeleteConfirm">删除项目与成图</button></div></dialog>`;
   document.body.prepend(shell);
+  const promptDiff=h('details');promptDiff.id='atPromptDiff';promptDiff.hidden=true;
+  const promptDiffSummary=h('summary','查看两图提示词差异');promptDiffSummary.id='atPromptDiffSummary';
+  const promptDiffStatus=h('p',undefined,'at-muted');promptDiffStatus.id='atPromptDiffStatus';promptDiffStatus.setAttribute('role','status');
+  const promptDiffGrid=h('div',undefined,'at-prompt-diff-grid');promptDiffGrid.id='atPromptDiffGrid';
+  promptDiff.append(promptDiffSummary,h('p','逐行核对两条档案提示词，忽略换行符格式。≠ 表示不同，= 表示相同，数字为各自原文行号；底色不代表好坏，也不能证明画面差异的原因。','at-muted'),promptDiffStatus,promptDiffGrid);$('atResultCompareGrid').before(promptDiff);
+  const reviewTools=h('div',undefined,'at-actions'),reviewLabel=h('label','审核筛选','at-inline'),reviewPick=h('select');reviewPick.id='atArchiveReview';reviewPick.setAttribute('aria-label','按审核状态筛选成图');reviewPick.setAttribute('aria-describedby','atArchiveSearchHelp');reviewLabel.append(reviewPick);reviewTools.append(reviewLabel);document.querySelector('label[for="atArchiveSearch"]').before(reviewTools);
+  $('atArchiveSearchHelp').textContent+=' 审核筛选可与项目和关键词组合；各状态数量按项目范围统计，不受文字搜索影响。档案筛选不改变交付或备份范围。';
+  const linkedProjectStatus=h('p',undefined,'at-muted');linkedProjectStatus.id='atLinkedProjectStatus';linkedProjectStatus.setAttribute('role','status');linkedProjectStatus.hidden=true;$('atScenePick').closest('.at-prompt-header').after(linkedProjectStatus);
   document.body.classList.add('atelier-mode');
   function notify(t){toast(t);}
   const fusion=window.createStyleFusion({$,h,catalog,full,assetPath,uid,
     state:()=>({current:clean(current),sceneIndex:index(),apiReady,apiModel,busy}),
     saveCurrent:save,setBusy:value=>{busy=value;$('atGenerate').disabled=busy||!apiReady;},
     writeImages,download,inspect:inspectResult,
-    openArchive:()=>{archiveFilter='all';$('atArchiveSearch').value='';go('archive');}
+    openArchive:()=>{archiveFilter='all';archiveReview='all';$('atArchiveSearch').value='';go('archive');}
   });
   function storeProjects(){try{localStorage.setItem(key,JSON.stringify(projects));return true;}catch{notify('浏览器存储空间不足，请导出备份。');return false;}}
   function scenes(p=current){return p.scenes.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(0,30);}
@@ -103,6 +114,7 @@
   }
   function schedule(){ $('atSaveState').textContent='保存中…';clearTimeout(saveTimer);saveTimer=setTimeout(save,400); }
   function syncFields(){
+    $('atLinkedProjectStatus').hidden=true;$('atLinkedProjectStatus').textContent='';
     for(const [id,value] of Object.entries({atName:current.name,atRatio:current.ratio,atModel:current.model,atBrandName:current.brand.name,atColors:current.brand.colors,atBrandRules:current.brand.rules,atLayout:current.layout,atScenes:current.scenes,atAvoid:current.avoid,atClient:current.delivery.client,atScope:current.delivery.scope,atRevisions:current.delivery.revisions,atUsage:current.delivery.usage}))$(id).value=value;
     $('atBrandTag').textContent=current.brand.name||'未设置';renderSlots();renderPrompts();renderTemplates();renderStyles();
   }
@@ -216,7 +228,7 @@
     if(!byId(id))return;
     clearTimeout(saveTimer);
     if((current.scenes.trim()||Object.keys(current.slots).length)&&!save())return;
-    archiveFilter='all';$('atArchiveSearch').value=id;go('archive');$('atArchiveSearch').focus();
+    archiveFilter='all';archiveReview='all';$('atArchiveSearch').value=id;go('archive');$('atArchiveSearch').focus();
   }
   function renderStyles(){
     const term=$('atSearch').value.toLowerCase().trim(),cat=$('atCategory').value;
@@ -254,6 +266,19 @@
     if(route==='create')renderStyles();if(route==='projects')renderProjects();if(route==='archive')renderArchive();history.replaceState(null,'','#'+route);window.scrollTo(0,0);
   }
   function openProject(p,duplicate=false){clearTimeout(saveTimer);if(duplicate&&projects.length>=50)return notify('方案库已满，请先备份并整理。');if((current.scenes.trim()||Object.keys(current.slots).length)&&!save())return;current=clean(p);if(duplicate){current.id=uid();current.name+=' · 副本';save();}syncFields();go('create');$('atDesk').scrollIntoView();}
+  function openRecordedProject(record){
+    if(!projects.some(p=>p.id===record.projectId))return notify('关联方案已不可用，请检查是否已删除或尚未导入。');
+    clearTimeout(saveTimer);if(!save())return;
+    // save 会替换 projects 中的对象；保存后再查，避免打开当前方案时丢掉最新编辑。
+    const target=projects.find(p=>p.id===record.projectId);
+    if(!target)return notify('关联方案已不可用，成图档案仍保留。');
+    current=clean(target);syncFields();
+    const scene=String(record.scene||'').trim(),list=scenes(),match=scene?list.indexOf(scene):-1;
+    if(match>=0){$('atScenePick').value=String(match);showPrompt();}
+    const message=match>=0?`已打开关联方案的最新版本，定位到第 ${match+1} 个场景${list.filter(s=>s===scene).length>1?'（同名场景取首项）':''}。`:scene?'已打开关联方案的最新版本；原成图场景已不在当前清单中，请选择现有场景继续编辑。未恢复历史提示词。':'已打开关联方案的最新版本；本图未记录场景，请选择现有场景继续编辑。';
+    $('atLinkedProjectStatus').textContent=message;$('atLinkedProjectStatus').hidden=false;
+    go('create');$('atLinkedProjectStatus').scrollIntoView({block:'center'});$('atPrompt').focus({preventScroll:true});notify(message);
+  }
   const searchText=value=>String(value??'').normalize('NFKC').toLowerCase();
   function projectSearchFields(p){
     const fields=[['主题',p.scenes],['品牌',[p.brand.name,p.brand.colors,p.brand.rules].filter(Boolean).join(' ')]];
@@ -326,8 +351,35 @@
     }catch{message='有图片无法读取，未导出。请重新导入可读取的原图后再试。';}
     finally{exportingResultCompare=false;updateCompareExportControls();if(message)$('atResultCompareExportStatus').textContent=message;}
   }
+  function promptLineDiff(a,b){
+    const lines=[String(a||'').split(/\r\n|\r|\n/),String(b||'').split(/\r\n|\r|\n/)],marks=lines.map(list=>list.map(()=>false));
+    if(!String(a||'').trim()||!String(b||'').trim())return {lines,marks,mode:'missing'};
+    if(lines[0].join('\n')===lines[1].join('\n'))return {lines,marks,mode:'same'};
+    marks.forEach(list=>list.fill(true));
+    if(lines.some(list=>list.length>250))return {lines,marks,mode:'whole'};
+    const [x,y]=lines,table=Array.from({length:x.length+1},()=>new Uint16Array(y.length+1));
+    for(let i=x.length-1;i>=0;i--)for(let j=y.length-1;j>=0;j--)table[i][j]=x[i]===y[j]?table[i+1][j+1]+1:Math.max(table[i+1][j],table[i][j+1]);
+    let i=0,j=0;while(i<x.length&&j<y.length){if(x[i]===y[j]){marks[0][i++]=false;marks[1][j++]=false;}else if(table[i+1][j]>=table[i][j+1])i++;else j++;}
+    return {lines,marks,mode:'lines'};
+  }
+  function renderPromptDiff(){
+    const records=resultCompareIds.map(id=>imageRecords.find(r=>r.id===id)).filter(Boolean);$('atPromptDiff').hidden=records.length!==2;$('atPromptDiffGrid').replaceChildren();if(records.length!==2)return;
+    const {lines,marks,mode}=promptLineDiff(records[0].prompt,records[1].prompt),counts=marks.map(list=>list.filter(Boolean).length);
+    const message=mode==='missing'?'至少一图未记录实际生成提示词；仅展示已有记录，不判断新增或删除。':mode==='same'?'两条档案提示词逐行文字相同（已忽略换行符格式）；生成模型及其他条件仍可能不同。':mode==='whole'?'至少一份提示词超过 250 行，未逐行对齐；已标出不同全文，请结合原文核对。':`按原文顺序对齐后：A 有 ${counts[0]} 行不同，B 有 ${counts[1]} 行不同。空行与空格也参与比较。`;
+    $('atPromptDiffSummary').textContent='查看两图提示词差异'+(mode==='same'?' · 文字相同':mode==='lines'?` · A ${counts[0]} 行 / B ${counts[1]} 行不同`:'');$('atPromptDiffStatus').textContent=message;
+    records.forEach((r,index)=>{
+      const side=index===0?'A':'B',section=h('section');section.dataset.diffSide=side;
+      section.append(h('h3',`${side} · ${r.scene||'外部成图'}`),h('p',!String(r.prompt||'').trim()?'未记录实际生成提示词':r.promptSource==='api'?'API 请求提示词':r.promptSource==='external-user'?'用户记录的实际提示词':'档案提示词（来源未标注，请核对）','at-muted'));
+      if(String(r.prompt||'').trim()){
+        const pre=h('pre');pre.setAttribute('aria-label',side+' 图档案提示词逐行对照');
+        lines[index].forEach((text,i)=>{const changed=marks[index][i],line=h('span',`${changed?'≠':'='} ${i+1} | ${text}`,'at-prompt-diff-line'+(changed?' at-prompt-diff-changed':''));line.dataset.line=String(i+1);if(mode==='missing'||mode==='whole')line.textContent=`${i+1} | ${text}`;pre.append(line);});section.append(pre);
+      }else section.append(h('p','没有可供比较的原提示词；导入时简报不作为生成来源。','at-muted'));
+      $('atPromptDiffGrid').append(section);
+    });
+  }
   function renderResultCompare(){
     resultCompareIds=resultCompareIds.filter(id=>imageRecords.some(x=>x.id===id));
+    renderPromptDiff();
     updateCompareExportControls();
     $('atResultCompareCount').textContent=`成图对照 · ${resultCompareIds.length} / 2`;
     $('atResultCompareOpen').disabled=resultCompareIds.length!==2;$('atResultCompareClear').disabled=!resultCompareIds.length;
@@ -383,6 +435,21 @@
       status.textContent=copied?done:'自动复制不可用，已选中本条档案提示词，请按 Ctrl+C 或长按复制。';
     }finally{button.disabled=false;}
   }
+  function revisionTask(record,note){
+    const changes=String(note||'').trim();if(!changes)return '';
+    const recorded=String(record.prompt||''),source=record.promptSource==='api'?'API 请求提示词记录':record.promptSource==='external-user'?'用户提供的实际提示词记录':'档案提示词（来源未标注，请核对）';
+    const styles=(record.styles||[]).map(id=>`${byId(id)?.zh||id} [${id}]`).join(' · ');
+    return ['图片返修任务','请修改随本任务上传的原图；如果尚未收到原图，请先提醒我上传，不要仅凭文字重新生成。',`档案项目：${record.project||'未记录'}`,`场景：${record.scene||'未记录'}`,`档案来源记录：${record.model||'未标注'}`,'','本次修改要求（用户填写）：',changes,'','未要求修改的部分尽量保持一致；若要求互相冲突，请先说明。',styles?'原图风格记录（供核对）：'+styles:'原图未记录可核对的风格。','',recorded.trim()?`${source}（仅供理解原图，不代替本次修改要求）：\n${recorded}`:'原图未记录实际生成提示词；请以收到的原图和上述修改要求为准。'].join('\n');
+  }
+  async function copyRevisionTask(text,status,fallback){
+    status.textContent='正在复制返修任务…';fallback.hidden=true;
+    const done='已复制点击时的返修任务；请从这张卡片下载原图，并在外部工具中一起上传。';
+    try{if(!navigator.clipboard?.writeText)throw Error('no clipboard');await navigator.clipboard.writeText(text);status.textContent=done;}
+    catch{
+      fallback.value=text;fallback.hidden=false;fallback.focus();fallback.select();let copied=false;try{copied=document.execCommand('copy');}catch{}
+      status.textContent=copied?done:'自动复制不可用，已选中返修任务全文，请按 Ctrl+C 或长按复制，并另行上传原图。';
+    }
+  }
   function archiveSearchFields(r){
     const fields=[['场景',r.scene],['档案项目',r.project],['来源记录',r.model]];
     if(r.prompt)fields.push([r.promptSource==='api'?'API 请求提示词':r.promptSource==='external-user'?'用户记录的实际提示词':'档案提示词（来源未标注）',r.prompt]);
@@ -395,20 +462,39 @@
     const select=$('atArchiveFilter');select.replaceChildren(new Option('全部项目','all'));for(const p of projects)select.add(new Option(p.name||'未命名项目',p.id));select.add(new Option('原版导入 / 未关联项目','legacy'));
     if(!['all','legacy',...projects.map(x=>x.id)].includes(archiveFilter))archiveFilter='all';select.value=archiveFilter;
     const scoped=imageRecords.filter(r=>archiveFilter==='all'||(archiveFilter==='legacy'?!projects.some(p=>p.id===r.projectId):r.projectId===archiveFilter));
+    const reviewSelect=$('atArchiveReview');reviewSelect.replaceChildren();for(const [value,label] of Object.entries(reviewLabels)){const count=value==='all'?scoped.length:scoped.filter(r=>reviewState(r)===value).length;reviewSelect.add(new Option(`${label}（${count}）`,value));}reviewSelect.value=archiveReview;
+    const reviewed=scoped.filter(r=>archiveReview==='all'||reviewState(r)===archiveReview);
     const terms=searchText($('atArchiveSearch').value).trim().split(/\s+/).filter(Boolean);
-    const matches=scoped.map(r=>({r,fields:archiveSearchFields(r)})).filter(({r,fields})=>terms.every(term=>/^\d+-\d+$/.test(term)?(r.styles||[]).includes(term):fields.some(f=>f.search.includes(term))));
+    const matches=reviewed.map(r=>({r,fields:archiveSearchFields(r)})).filter(({r,fields})=>terms.every(term=>/^\d+-\d+$/.test(term)?(r.styles||[]).includes(term):fields.some(f=>f.search.includes(term))));
     const list=matches.map(x=>x.r);$('atImageList').replaceChildren();
-    $('atArchiveSearchClear').disabled=!$('atArchiveSearch').value;$('atArchiveSearchCount').textContent=`显示 ${list.length} / ${scoped.length} 张 · 档案共 ${imageRecords.length} 张`;
+    $('atArchiveSearchClear').disabled=!$('atArchiveSearch').value;$('atArchiveSearchCount').textContent=`显示 ${list.length} / ${reviewed.length} 张 · ${reviewLabels[archiveReview]} · 项目范围 ${scoped.length} 张 · 档案共 ${imageRecords.length} 张`;
     updateDeliverySummary(list.length);
     if(!imageRecords.length)$('atImageList').append(h('div','还没有成图。先生成一张，或导入你在其他工具制作的图片。','at-empty'));
     else if(!scoped.length)$('atImageList').append(h('div','当前项目筛选下没有成图，可切换到全部项目查看。','at-empty'));
-    else if(!list.length){const empty=h('div',undefined,'at-empty');empty.append(h('h3','没有匹配的成图'),h('p','试试减少关键词，或改搜场景、档案提示词与风格。'));const clear=h('button','清除搜索，查看当前筛选全部成图');clear.onclick=clearArchiveSearch;empty.append(clear);$('atImageList').append(empty);}
+    else if(!reviewed.length){const empty=h('div',undefined,'at-empty');empty.append(h('h3',`当前项目范围没有“${reviewLabels[archiveReview]}”成图`),h('p','切换审核状态继续查看，原图片与审核记录仍保留。'));const all=h('button','查看全部审核状态');all.onclick=()=>{archiveReview='all';renderArchive();$('atArchiveReview').focus();};empty.append(all);$('atImageList').append(empty);}
+    else if(!list.length){const empty=h('div',undefined,'at-empty');empty.append(h('h3','没有匹配的成图'),h('p',`当前审核范围：${reviewLabels[archiveReview]}。试试减少关键词，或改搜场景、档案提示词与风格。`));const clear=h('button','清除搜索，查看当前筛选全部成图');clear.onclick=clearArchiveSearch;empty.append(clear);$('atImageList').append(empty);}
     for(const {r,fields} of matches){
       const card=h('article',undefined,'at-project-card'),img=h('img');card.dataset.resultId=r.id;img.src=r.image;img.alt=r.scene||'成图';img.loading='lazy';img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','放大检查'+(r.scene||'成图'));img.title='点击查看大图与原尺寸';img.onclick=()=>inspectResult(r,img);img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inspectResult(r,img);}};card.append(img);const body=h('div');body.append(h('small',r.project||'原版档案'),h('h2',r.scene||'外部成图'),h('p',r.model||'外部导入'),h('small','点击图片，放大检查细节'));
       if(terms.length){const context=h('p',undefined,'at-project-match');for(const field of fields.filter(f=>terms.some(t=>f.search.includes(t))).slice(0,2)){const positions=terms.map(t=>searchText(field.value).indexOf(t)).filter(i=>i>=0),start=Math.max(0,Math.min(...positions)-20),snippet=(start?'…':'')+field.value.slice(start,start+100)+(field.value.length>start+100?'…':'');context.append(h('span',field.label+'：'+snippet));}body.append(context);}
       const label=h('label','审核状态'),status=h('select');for(const [v,t] of [['pending','待审'],['changes','需修改'],['approved','可交付']])status.add(new Option(t,v));status.value=['pending','changes','approved'].includes(r.review)?r.review:'pending';label.append(status);body.append(label);
       const noteLabel=h('label','审核 / 修改意见'),note=h('textarea');note.value=r.note||'';note.maxLength=2000;note.placeholder='检查主题、主体结构、品牌一致性、文字与数据';noteLabel.append(note);body.append(noteLabel);
-      const persist=async()=>{const next={...r,review:status.value,note:note.value};try{await writeImages([next]);Object.assign(r,next);updateDeliverySummary(list.length);notify('审核记录已保存');}catch{notify('记录保存失败，请导出备份。');}};status.onchange=persist;note.onchange=persist;
+      if(reviewState(r)==='changes'){
+        const taskButton=h('button','复制返修任务'),taskStatus=h('p',note.value.trim()?'':'请先填写具体修改意见。','at-muted at-record-prompt-status'),taskFallback=h('textarea');let copying=false;
+        taskButton.dataset.revisionCopy=r.id;taskButton.disabled=!note.value.trim();taskButton.setAttribute('aria-label','复制返修任务：'+(r.scene||'外部成图'));taskStatus.id='atRevisionStatus-'+uid();taskStatus.setAttribute('role','status');taskButton.setAttribute('aria-describedby',taskStatus.id);
+        taskFallback.hidden=true;taskFallback.readOnly=true;taskFallback.rows=8;taskFallback.className='at-record-prompt-fallback';taskFallback.dataset.revisionFallback=r.id;taskFallback.setAttribute('aria-label','返修任务全文，可手动复制');
+        taskButton.onclick=async()=>{const text=revisionTask(r,note.value);if(!text||copying)return;copying=true;taskButton.disabled=true;try{await copyRevisionTask(text,taskStatus,taskFallback);}finally{copying=false;taskButton.disabled=!note.value.trim();}};
+        note.addEventListener('input',()=>{taskButton.disabled=copying||!note.value.trim();if(!copying){taskFallback.hidden=true;taskStatus.textContent=note.value.trim()?'意见已更新，请重新复制返修任务。':'请先填写具体修改意见。';}});
+        body.append(taskButton,h('p','复制当前意见，不代表审核已保存；到外部工具时请同时上传原图。','at-muted'),taskStatus,taskFallback);
+      }
+      const persist=async()=>{
+        const next={...r,review:status.value,note:note.value},changed=reviewState(r)!==next.review;status.disabled=true;note.disabled=true;
+        try{
+          await writeImages([next]);Object.assign(r,next);
+          if(changed){renderArchive();const card=[...$('atImageList').children].find(e=>e.dataset.resultId===r.id);(card?.querySelector('select')||$('atArchiveReview')).focus();notify(card?'审核记录已保存':`审核记录已保存，已移出“${reviewLabels[archiveReview]}”筛选；图片仍在档案中。`);}
+          else {updateDeliverySummary(list.length);notify('审核记录已保存');}
+        }catch{status.value=reviewState(r);notify('记录保存失败，图片保留原审核状态；修改意见仍在输入框中，请重试或备份。');}
+        finally{status.disabled=false;note.disabled=false;}
+      };status.onchange=persist;note.onchange=persist;
       const detail=h('details');detail.append(h('summary','查看提示词与风格编号'));
       const hasPrompt=!!String(r.prompt||'').trim(),knownPrompt=['api','external-user'].includes(r.promptSource);
       const copyPrompt=h('button',hasPrompt?(knownPrompt?'复制本图提示词':'复制档案提示词'):'未记录实际提示词');copyPrompt.dataset.promptCopy=r.id;copyPrompt.disabled=!hasPrompt;copyPrompt.title=hasPrompt?'只复制本图记录的提示词，不包含导入时的项目简报。':'本图未记录实际提示词；导入时的简报不用于复制。';copyPrompt.setAttribute('aria-label',copyPrompt.textContent+'：'+(r.scene||'外部成图'));
@@ -417,6 +503,8 @@
       detail.append(copyPrompt,copyStatus,fallback,h('pre',(r.promptSource==='external-user'?'用户提供的实际提示词：\n':'')+(r.prompt||'未记录实际生成提示词')+(r.briefPrompt?'\n\n导入时项目简报提示词（非生成来源）：\n'+r.briefPrompt:'')),h('p',(r.styles||[]).map(id=>byId(id)?.zh||id).join(' · ')));body.append(detail);
       const compare=h('button',resultCompareIds.includes(r.id)?'✓ 已加入成图对照':'加入成图对照','at-result-compare-toggle');compare.dataset.resultId=r.id;compare.setAttribute('aria-pressed',String(resultCompareIds.includes(r.id)));compare.setAttribute('aria-label',(resultCompareIds.includes(r.id)?'移出成图对照':'加入成图对照')+(r.scene||'外部成图'));compare.disabled=resultCompareIds.length===2&&!resultCompareIds.includes(r.id);compare.title=compare.disabled?'已选两张，先移出一张再换入':'选择两张已有成图并排查看';compare.onclick=()=>{toggleResultCompare(r.id);$('atImageList').querySelector(`button[data-result-id="${r.id}"]`)?.focus();};body.append(compare);
       const actions=h('div',undefined,'at-actions'),a=h('a','下载图片');a.href=r.image;a.download=(r.scene||'成图').slice(0,60).replace(/[<>:"/\\|?*]/g,'_')+'.'+(r.image?.match(/^data:image\/(\w+)/)?.[1]||'png');actions.append(a);
+      const linked=projects.find(p=>p.id===r.projectId),openLinked=h('button',linked?'打开关联方案':'关联方案不可用');openLinked.dataset.projectOpen=r.id;openLinked.disabled=!linked;openLinked.title=linked?`打开「${linked.name||'未命名项目'}」的最新保存版本，按场景名称定位；不会恢复历史提示词。`:'本机没有对应项目编号的方案；请导入原方案备份，不按同名项目匹配。';openLinked.onclick=()=>openRecordedProject(r);actions.append(openLinked);
+      if(!linked)body.append(h('p','原方案已删除、未导入或此图未关联方案；图片与记录仍可查看。','at-muted'));
       const reuse=h('button','复用这套风格');reuse.dataset.styleReuse=r.id;const reuseCount=Object.keys(reusableStyles(r).slots).length;reuse.disabled=!reuseCount;if(!reuseCount){reuse.textContent='未记录可复用风格';reuse.title='本档案没有创作台支持的五类词条记录；不从图片猜测。';}reuse.onclick=()=>openStyleReuse(r,reuse);actions.append(reuse);
       const remix=h('button','关联副本到当前项目');remix.onclick=()=>{if(!save())return;const next={...r,id:uid(),created:new Date().toISOString(),projectId:current.id,project:current.name,sourceId:r.sourceId||r.id,review:'pending',note:'',model:'复用成图 · '+(r.model||'外部')};writeImages([next]).then(()=>{renderArchive();notify('已加入当前项目');}).catch(()=>notify('保存失败'));};actions.append(remix);const del=h('button','删除图片');del.onclick=async()=>{if(!confirm('删除此成图及审核记录？此操作不影响方案。'))return;try{const d=await getDB();await new Promise((resolve,reject)=>{const tx=d.transaction('images','readwrite');tx.objectStore('images').delete(r.id);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});imageRecords=imageRecords.filter(x=>x.id!==r.id);window.dispatchEvent(new Event('atelier-images-changed'));renderArchive();}catch{notify('删除失败，图片保留。');}};actions.append(del);body.append(actions);card.append(body);$('atImageList').append(card);
     }
@@ -514,6 +602,7 @@
   $('atInspectDialog').addEventListener('close',()=>{const img=$('atInspectImage');img.onload=null;img.onerror=null;img.removeAttribute('src');if(route==='archive'&&inspectOpener?.isConnected)inspectOpener.focus();});
   $('atDeliveryScope').onchange=renderArchive;
   $('atArchiveSearch').oninput=renderArchive;$('atArchiveSearchClear').onclick=clearArchiveSearch;
+  $('atArchiveReview').onchange=()=>{archiveReview=$('atArchiveReview').value;renderArchive();};
   $('atArchiveFilter').onchange=()=>{archiveFilter=$('atArchiveFilter').value;renderArchive();};$('atDelivery').onclick=deliver;$('atExportProject').onclick=()=>{save();exportProject();};
   $('atImportImage').onclick=()=>{if(!scenes().length)return notify('请先填写当前成图的场景，便于保存提示词。');if(!save())return;$('atImageFile').click();};
   $('atImageFile').onchange=async e=>{

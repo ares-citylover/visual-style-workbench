@@ -4,6 +4,8 @@
 
 一个可离线使用的网页工作台，以及可安装到 AI 助手的 Agent Skill。包含原有 **594 条视觉词条**、永久编号和参考素材；支持卡片复制、2～6 项自由融合、同主题试画、系列方案、成图搜索与比较、审核、备份和离线交付。
 
+**2.2.0 更新**：从成图打开最新方案、按审核状态筛选、复制返修任务，以及两张图的提示词逐行差异对照。详见[更新记录](CHANGELOG.md)和[实用性复核](docs/实用性复核.md)。
+
 ![自由融合界面：上方为原库参考，下方是可编辑提示词与已有样片导入演示](docs/images/fusion.png)
 
 ## 两份说明
@@ -24,6 +26,8 @@ npm start
 打开终端显示的 `http://127.0.0.1:8788`。没有 npm 依赖，无需 `npm install`。纯网页与外部成图导入不需要 API Key；可选直接生图使用自己的账户计费。
 
 ## 安装技能
+
+可从 [最新发行版](https://github.com/ares-citylover/visual-style-workbench/releases/latest) 下载 `visual-style-workbench.skill`；它是包含完整图库的 ZIP 包，解压后得到技能文件夹。首次下载体积较大，安装后查词与核心工作台功能可离线使用。
 
 将整个 [skills/visual-style-workbench](skills/visual-style-workbench) 文件夹复制到 `~/.codex/skills/`，或复制到 Claude Code 的 `~/.claude/skills/`。其他兼容 `SKILL.md` 的工具按其目录约定安装。刷新技能发现后调用：
 
@@ -49,8 +53,12 @@ python skills/visual-style-workbench/scripts/workbench.py fuse --ids 4-3 17-8 --
 | 想比较同一主题的不同方向 | 固定其他条件编写 2～3 份试画稿，生成后两张对照 |
 | 过段时间找不到满意的方案 | 按主题、品牌或永久编号查找，关联成图可继续复用 |
 | 图片、提示词与修改意见分散 | 一起归档，按审核状态筛选交付，并导出备份 |
+| 返修时重复抄写意见，找不到对应方案 | 按审核状态筛图，复制返修任务，并从原图直接打开最新方案 |
+| 两张图的提示词很长，不容易找出变化 | 在图片对照窗口展开逐行文字差异，保留原文与来源说明 |
 
 这些优势来自流程衔接与本地可积累记录，不代表拥有独有生图模型或已证明优于所有同类产品。
+
+![两图提示词差异：已有样片与功能演示文字，不是本次新生成或样片真实原始参数](docs/images/prompt-diff.png)
 
 ## 效果与验证边界
 
@@ -81,6 +89,7 @@ python -m unittest discover -s tests -v
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 node tests/browser-smoke.cjs
+node tests/review-workflow.cjs
 ```
 
 打包为可下载的独立技能文件：

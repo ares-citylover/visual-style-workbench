@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-26T06:10:50.825Z",
+  "checks": [
+    "Project, review state and keywords combine to find one actionable image among three; state counts are scoped to the project.",
+    "A concrete revision note becomes a copyable task with this image’s original recorded prompt and an upload reminder; unrelated drafts and import briefs are excluded.",
+    "Clipboard refusal exposes and selects the complete revision task for manual copying, without claiming automatic success.",
+    "Opening an image’s associated latest project distinguishes identical project names by ID and preserves each brand and manual draft.",
+    "With the archive showing only the revision image, approved delivery exports the other approved image and project backup still contains both.",
+    "Comparing two existing images identifies exactly the changed color and light lines while preserving scene and composition lines.",
+    "390/768/1440 layouts render actual decoded images; successful approval removes the item from revision work without losing images, prompts, or compare choices. No JS errors or generation requests."
+  ],
+  "errors": [],
+  "source": "Isolated browser, fictional metadata, existing AI sample images 13.jpg and 14.jpg; prompts are workflow fixtures, not verified original generation parameters. No paid generation or system clipboard writes.",
+  "status": "passed"
+}
