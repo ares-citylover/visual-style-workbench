@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-26T06:10:50.825Z",
+  "date": "2026-12-26T06:21:46.958Z",
   "checks": [
     "Project, review state and keywords combine to find one actionable image among three; state counts are scoped to the project.",
     "A concrete revision note becomes a copyable task with this image’s original recorded prompt and an upload reminder; unrelated drafts and import briefs are excluded.",

@@ -1,8 +1,10 @@
-# 视觉风格工作台 · Visual Style Workbench
+# 瑞视觉风格工作台 · Visual Style Workbench
 
 **从看图选风格，到写融合提示词、留下实际作品，再复用和交付。**
 
 一个可离线使用的网页工作台，以及可安装到 AI 助手的 Agent Skill。包含原有 **594 条视觉词条**、永久编号和参考素材；支持卡片复制、2～6 项自由融合、同主题试画、系列方案、成图搜索与比较、审核、备份和离线交付。
+
+界面品牌为“瑞视觉风格工作台”，原技能名 `$visual-style-workbench` 与仓库地址保持兼容。页脚提供 [海外 AI 产品订阅服务](https://bjrfxt.com/) 外部入口，工作台本地功能无需使用该服务。
 
 **2.2.0 更新**：从成图打开最新方案、按审核状态筛选、复制返修任务，以及两张图的提示词逐行差异对照。详见[更新记录](CHANGELOG.md)和[实用性复核](docs/实用性复核.md)。
 
@@ -58,7 +60,7 @@ python skills/visual-style-workbench/scripts/workbench.py fuse --ids 4-3 17-8 --
 
 这些优势来自流程衔接与本地可积累记录，不代表拥有独有生图模型或已证明优于所有同类产品。
 
-![两图提示词差异：已有样片与功能演示文字，不是本次新生成或样片真实原始参数](docs/images/prompt-diff.png)
+![两图提示词差异：已有样片与功能演示文字，不是本次新生成或样片真实原始参数](docs/images/review-workflow-desktop.png)
 
 ## 效果与验证边界
 

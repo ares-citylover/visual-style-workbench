@@ -95,3 +95,11 @@ body.atelier-mode{background:#f4f3ed}body.atelier-mode>#atelier{display:block}bo
 #atelier .at-prompt-diff-line{display:block;padding:2px 5px;min-height:1.9em}
 #atelier .at-prompt-diff-changed{background:#f7e2b5;color:#523913;border-left:3px solid #a7731f}
 @media(max-width:700px){#atelier #atPromptDiff{padding:10px}#atelier .at-prompt-diff-grid{grid-template-columns:1fr;gap:9px}#atelier .at-prompt-diff-grid>section{padding:9px}}
+
+/* 用户指定：瑞视觉品牌与页脚可选外部服务。 */
+#atelier .at-footer{align-items:center;gap:20px;letter-spacing:0;line-height:1.8}
+#atelier .at-footer strong{font-size:13px;color:var(--ink)}
+#atelier .at-footer small{display:block;font-size:11px;margin-top:3px}
+#atelier .at-subscription-link{display:block;text-align:right;text-decoration:none;font-size:12px}
+#atelier .at-subscription-link:hover span{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:540px){#atelier .at-footer{display:flex;flex-direction:column;align-items:flex-start;gap:14px}#atelier .at-subscription-link{text-align:left}}
