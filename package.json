@@ -1,6 +1,6 @@
 {
   "name": "visual-style-workbench",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "description": "Offline visual style catalog, fusion prompt workbench, image archive and agent skill",
   "license": "MIT",

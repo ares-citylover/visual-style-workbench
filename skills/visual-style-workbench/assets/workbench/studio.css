@@ -103,3 +103,20 @@ body.atelier-mode{background:#f4f3ed}body.atelier-mode>#atelier{display:block}bo
 #atelier .at-subscription-link{display:block;text-align:right;text-decoration:none;font-size:12px}
 #atelier .at-subscription-link:hover span{text-decoration:underline;text-underline-offset:4px}
 @media(max-width:540px){#atelier .at-footer{display:flex;flex-direction:column;align-items:flex-start;gap:14px}#atelier .at-subscription-link{text-align:left}}
+
+/* 在提示词旁看回本场景的实际档案，不作为实时生图预览。 */
+#atelier #atSceneResults{margin:12px 0 18px;border:1px solid var(--border);border-radius:5px;padding:12px;background:#eff1e8}
+#atelier #atSceneResults summary{font-size:13px;font-weight:600;cursor:pointer}
+#atelier #atSceneResultHint{font-size:11px;line-height:1.8;margin:10px 0}
+#atelier .at-scene-result-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#atelier .at-scene-result-card{display:flex;flex-direction:column;min-width:0;padding:0;overflow:hidden;background:#fffdf7;text-align:left;letter-spacing:0}
+#atelier .at-scene-result-card img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#e6e7dc}
+#atelier .at-scene-result-card span,#atelier .at-scene-result-card small{display:block;padding:6px 8px 0;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+#atelier .at-scene-result-card small{padding-top:2px;padding-bottom:8px;color:var(--muted)}
+
+/* 查看大图时核对本图档案提示词，不以当前项目稿替代来源。 */
+#atelier #atInspectPromptDetails{margin:12px 0 16px;padding:12px;border:1px solid var(--border);border-radius:5px;background:#eff1e8}
+#atelier #atInspectPromptDetails summary{cursor:pointer;font-size:13px;font-weight:600}
+#atelier #atInspectPromptDetails p{margin:10px 0}
+#atelier #atInspectPromptDetails pre{max-height:200px;overflow:auto;margin:10px 0;overscroll-behavior:contain}
+#atelier #atInspectPromptFallback{width:100%;margin-top:8px}

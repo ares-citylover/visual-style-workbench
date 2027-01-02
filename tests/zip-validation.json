@@ -1,0 +1,24 @@
+{
+  "date": "2027-01-02T03:18:05.836Z",
+  "checks": [
+    "Empty project cannot export; ZIP module loads offline.",
+    "All-current-project ZIP exports despite a display search showing zero records.",
+    "Approved-only ZIP uses the selected delivery scope. Other same-name project remains excluded.",
+    "Export waits for a pending review save and uses the saved note snapshot.",
+    "Failed review save blocks export; saving successfully permits retry without losing the image.",
+    "Busy state prevents duplicate export; navigating to a same-name project does not change the frozen ZIP scope.",
+    "Empty scope, image-count and byte limits, corrupt images, mismatched format and project-ID mismatch abort without a partial download.",
+    "390/768/1440 layouts fit the viewport with actual decoded images and visible ZIP action."
+  ],
+  "errors": [],
+  "source": "Isolated file:// browser; existing sample 13.jpg; fictional metadata, not original generation parameters. No paid generation or user storage.",
+  "rejections": {
+    "empty": "当前交付范围没有成图。",
+    "count": "超过 200 张，请拆分项目后导出。",
+    "bytes": "交付包超过大小限制（默认 200 MB），请拆分项目后导出。",
+    "corrupt": "第 1 张图片损坏，无法解码，请重新导入。",
+    "mismatch": "第 1 张图片格式与内容不符。",
+    "project": "图片归属与当前项目不符，请重新选择。"
+  },
+  "status": "passed"
+}

@@ -1,0 +1,10 @@
+{
+  "status": "passed",
+  "checks": [
+    "all.zip: CRC, UTF8 paths, exact original bytes, project scope, prompt provenance and metadata passed",
+    "approved.zip: CRC, UTF8 paths, exact original bytes, project scope, prompt provenance and metadata passed",
+    "saved-note.zip: CRC, UTF8 paths, exact original bytes, project scope, prompt provenance and metadata passed",
+    "retry.zip: CRC, UTF8 paths, exact original bytes, project scope, prompt provenance and metadata passed",
+    "navigation.zip: CRC, UTF8 paths, exact original bytes, project scope, prompt provenance and metadata passed"
+  ]
+}

@@ -6,7 +6,7 @@
 
 界面品牌为“瑞视觉风格工作台”，原技能名 `$visual-style-workbench` 与仓库地址保持兼容。页脚提供 [海外 AI 产品订阅服务](https://bjrfxt.com/) 外部入口，工作台本地功能无需使用该服务。
 
-**2.2.0 更新**：从成图打开最新方案、按审核状态筛选、复制返修任务，以及两张图的提示词逐行差异对照。详见[更新记录](CHANGELOG.md)和[实用性复核](docs/实用性复核.md)。
+**2.3.0 更新**：一键打包档案原图、每图提示词与审核意见，支持仅打包可交付图片；当前场景已有图、缺图统计和缺图场景稿复制，帮助继续完成系列。详见[更新记录](CHANGELOG.md)和[实用性复核](docs/实用性复核.md)。
 
 ![自由融合界面：上方为原库参考，下方是可编辑提示词与已有样片导入演示](docs/images/fusion.png)
 
@@ -62,6 +62,8 @@ python skills/visual-style-workbench/scripts/workbench.py fuse --ids 4-3 17-8 --
 
 ![两图提示词差异：已有样片与功能演示文字，不是本次新生成或样片真实原始参数](docs/images/review-workflow-desktop.png)
 
+![ZIP 交付入口：已有样片与功能演示元数据，非真实客户案例](docs/images/zip-delivery-desktop.png)
+
 ## 效果与验证边界
 
 - 594 是词条数，包含构图、光线等，**不是 594 套已验证出图配方**。
@@ -92,6 +94,8 @@ npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 node tests/browser-smoke.cjs
 node tests/review-workflow.cjs
+node tests/delivery-zip.cjs
+python tests/verify_delivery_zip.py
 ```
 
 打包为可下载的独立技能文件：
